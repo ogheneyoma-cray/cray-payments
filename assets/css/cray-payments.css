@@ -1,0 +1,1114 @@
+/*
+ * Cray Payments front end.
+ * Everything is scoped under .cray-pay so it holds up inside any theme.
+ * The type family is inherited from the theme; amounts use tabular figures.
+ * Signature: the amount line, set like the figure line of a cheque.
+ */
+
+.cray-pay {
+	--cp-ink: #17203a;
+	--cp-ink-soft: #4a5370;
+	--cp-paper: #ffffff;
+	--cp-mist: #f3f5f9;
+	--cp-rule: #dce1ea;
+	--cp-emerald: #0b7a5e;
+	--cp-emerald-wash: #e7f4ef;
+	--cp-amber: #a85a00;
+	--cp-amber-wash: #fdf3e4;
+	--cp-red: #b42318;
+	--cp-red-wash: #fdecea;
+	--cp-radius-lg: 18px;
+	--cp-radius: 12px;
+	--cp-radius-sm: 8px;
+	--cp-focus: 0 0 0 3px rgba(11, 122, 94, 0.35);
+	--cp-focus: 0 0 0 3px color-mix(in srgb, var(--cp-accent) 35%, transparent);
+
+	/* Brand tokens. The defaults are the original look; the Appearance
+	   settings (or shortcode attributes) override them inline. */
+	--cp-accent: #0b7a5e;
+	--cp-accent-wash: color-mix(in srgb, var(--cp-accent) 10%, #fff);
+	--cp-button: #17203a;
+	--cp-button-hover: color-mix(in srgb, var(--cp-button) 82%, #000);
+	--cp-on-button: #fff;
+	--cp-success: #0b7a5e;
+	--cp-panel: #17203a;
+	--cp-on-panel: #fff;
+	--cp-on-panel-soft: rgba(255, 255, 255, 0.78);
+
+	box-sizing: border-box;
+	max-width: 34rem;
+	margin: 1.75rem 0;
+	color: var(--cp-ink);
+	font-size: 16px;
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+}
+
+.cray-pay *,
+.cray-pay *::before,
+.cray-pay *::after {
+	box-sizing: inherit;
+}
+
+.cray-pay [hidden] {
+	display: none !important;
+}
+
+.cray-pay-sr {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ card */
+
+.cray-pay-form,
+.cray-pay-slip {
+	display: grid;
+	gap: 1.25rem;
+	padding: 1.75rem;
+	background: var(--cp-paper);
+	border: 1px solid var(--cp-rule);
+	border-radius: var(--cp-radius-lg);
+	box-shadow: 0 1px 0 rgba(23, 32, 58, 0.04), 0 12px 32px -18px rgba(23, 32, 58, 0.28);
+}
+
+.cray-pay-head {
+	display: grid;
+	gap: 0.25rem;
+}
+
+.cray-pay .cray-pay-title {
+	margin: 0;
+	font-size: 1.375rem;
+	line-height: 1.25;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	color: var(--cp-ink);
+}
+
+.cray-pay-desc {
+	margin: 0;
+	color: var(--cp-ink-soft);
+}
+
+.cray-pay .cray-pay-label {
+	display: block;
+	margin: 0 0 0.4rem;
+	padding: 0;
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--cp-ink);
+}
+
+.cray-pay-hint {
+	margin: 0.4rem 0 0;
+	font-size: 0.8125rem;
+	color: var(--cp-ink-soft);
+}
+
+.cray-pay-hint:empty {
+	display: none;
+}
+
+.cray-pay-hint.is-error {
+	color: var(--cp-red);
+	font-weight: 600;
+}
+
+/* --------------------------------------------------------- amount line */
+
+.cray-pay-amount-box {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	padding: 0.25rem 0 0.5rem;
+	border-bottom: 2px solid var(--cp-ink);
+	transition: border-color 0.15s ease;
+}
+
+.cray-pay-amount-box:focus-within {
+	border-bottom-color: var(--cp-accent);
+}
+
+.cray-pay-symbol {
+	flex: none;
+	font-size: 1.75rem;
+	font-weight: 600;
+	color: var(--cp-ink-soft);
+	font-variant-numeric: tabular-nums;
+}
+
+.cray-pay .cray-pay-amount-input,
+.cray-pay .cray-pay-amount-fixed {
+	flex: 1 1 auto;
+	min-width: 0;
+	width: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	color: var(--cp-ink);
+	font: inherit;
+	font-size: 2.5rem;
+	line-height: 1.1;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	font-variant-numeric: tabular-nums;
+}
+
+.cray-pay .cray-pay-amount-input:focus {
+	outline: none;
+	box-shadow: none;
+}
+
+.cray-pay .cray-pay-amount-input::placeholder {
+	color: var(--cp-rule);
+	opacity: 1;
+}
+
+.cray-pay-currency-wrap {
+	position: relative;
+	flex: none;
+	align-self: center;
+}
+
+.cray-pay .cray-pay-currency {
+	appearance: none;
+	-webkit-appearance: none;
+	margin: 0;
+	padding: 0.45rem 2rem 0.45rem 0.85rem;
+	border: 1px solid var(--cp-rule);
+	border-radius: 999px;
+	background: var(--cp-mist);
+	color: var(--cp-ink);
+	font: inherit;
+	font-size: 0.9375rem;
+	font-weight: 700;
+	line-height: 1.2;
+	cursor: pointer;
+	box-shadow: none;
+}
+
+.cray-pay .cray-pay-currency:focus-visible {
+	outline: none;
+	box-shadow: var(--cp-focus);
+}
+
+.cray-pay-caret {
+	position: absolute;
+	right: 0.75rem;
+	top: 50%;
+	transform: translateY(-50%);
+	pointer-events: none;
+	color: var(--cp-ink-soft);
+}
+
+.cray-pay-currency-static {
+	flex: none;
+	align-self: center;
+	padding: 0.35rem 0.75rem;
+	border-radius: 999px;
+	background: var(--cp-mist);
+	font-size: 0.9375rem;
+	font-weight: 700;
+}
+
+.cray-pay-currency-name {
+	margin: 0.4rem 0 0;
+	font-size: 0.8125rem;
+	color: var(--cp-ink-soft);
+}
+
+.cray-pay-presets {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 0.85rem;
+}
+
+.cray-pay .cray-pay-preset {
+	margin: 0;
+	padding: 0.45rem 0.9rem;
+	border: 1px solid var(--cp-rule);
+	border-radius: 999px;
+	background: var(--cp-paper);
+	color: var(--cp-ink);
+	font: inherit;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	line-height: 1.2;
+	font-variant-numeric: tabular-nums;
+	text-transform: none;
+	letter-spacing: 0;
+	cursor: pointer;
+	box-shadow: none;
+}
+
+.cray-pay .cray-pay-preset:hover {
+	border-color: var(--cp-ink-soft);
+}
+
+.cray-pay .cray-pay-preset.is-active {
+	border-color: var(--cp-button);
+	background: var(--cp-button);
+	color: var(--cp-on-button);
+}
+
+/* --------------------------------------------------------------- fields */
+
+.cray-pay-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+	gap: 1rem;
+}
+
+.cray-pay-field {
+	min-width: 0;
+}
+
+.cray-pay .cray-pay-field input,
+.cray-pay .cray-pay-field select {
+	display: block;
+	width: 100%;
+	max-width: none;
+	height: auto;
+	margin: 0;
+	padding: 0.7rem 0.85rem;
+	border: 1px solid var(--cp-rule);
+	border-radius: var(--cp-radius-sm);
+	background: var(--cp-paper);
+	color: var(--cp-ink);
+	font: inherit;
+	font-size: 1rem;
+	line-height: 1.3;
+	box-shadow: none;
+}
+
+.cray-pay .cray-pay-field input:focus,
+.cray-pay .cray-pay-field select:focus {
+	outline: none;
+	border-color: var(--cp-accent);
+	box-shadow: var(--cp-focus);
+}
+
+/* --------------------------------------------------------- method tiles */
+
+.cray-pay .cray-pay-methods {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+
+.cray-pay-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+	gap: 0.6rem;
+}
+
+.cray-pay .cray-pay-method {
+	position: relative;
+	display: flex;
+	align-items: flex-start;
+	gap: 0.65rem;
+	margin: 0;
+	padding: 0.8rem 0.9rem;
+	border: 1px solid var(--cp-rule);
+	border-radius: var(--cp-radius);
+	background: var(--cp-paper);
+	cursor: pointer;
+	transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.cray-pay .cray-pay-method:hover {
+	border-color: var(--cp-ink-soft);
+}
+
+.cray-pay .cray-pay-method input {
+	position: absolute;
+	opacity: 0;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+}
+
+.cray-pay-method-icon {
+	flex: none;
+	margin-top: 1px;
+	color: var(--cp-ink-soft);
+}
+
+.cray-pay-method-text {
+	display: grid;
+	gap: 0.1rem;
+	min-width: 0;
+}
+
+.cray-pay-method-label {
+	font-weight: 700;
+	font-size: 0.9375rem;
+	line-height: 1.25;
+}
+
+.cray-pay-method-hint {
+	font-size: 0.75rem;
+	line-height: 1.35;
+	color: var(--cp-ink-soft);
+}
+
+.cray-pay .cray-pay-method:has(input:checked),
+.cray-pay .cray-pay-method.is-checked {
+	border-color: var(--cp-accent);
+	background: var(--cp-accent-wash);
+	box-shadow: inset 0 0 0 1px var(--cp-accent);
+}
+
+.cray-pay .cray-pay-method:has(input:checked) .cray-pay-method-icon,
+.cray-pay .cray-pay-method.is-checked .cray-pay-method-icon {
+	color: var(--cp-accent);
+}
+
+.cray-pay .cray-pay-method:has(input:focus-visible) {
+	box-shadow: var(--cp-focus);
+}
+
+/* ----------------------------------------------------------- extra panels */
+
+.cray-pay-extra {
+	display: grid;
+	gap: 0.75rem;
+	padding: 1rem;
+	border-radius: var(--cp-radius);
+	background: var(--cp-mist);
+}
+
+.cray-pay-usdt {
+	grid-template-columns: auto 1fr;
+	align-items: start;
+	gap: 1rem;
+}
+
+.cray-pay-qr {
+	width: 132px;
+	padding: 6px;
+	border-radius: var(--cp-radius-sm);
+	background: #fff;
+	border: 1px solid var(--cp-rule);
+	color: var(--cp-ink);
+	line-height: 0;
+}
+
+.cray-pay-qr svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.cray-pay-usdt-body {
+	display: grid;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+.cray-pay-usdt-body > * {
+	margin: 0;
+}
+
+.cray-pay-chip {
+	display: inline-block;
+	margin-left: 0.35rem;
+	padding: 0.1rem 0.55rem;
+	border-radius: 999px;
+	background: var(--cp-button);
+	color: var(--cp-on-button);
+	font-size: 0.75rem;
+	font-weight: 600;
+	vertical-align: 1px;
+}
+
+.cray-pay-address code {
+	display: block;
+	padding: 0;
+	background: none;
+	color: var(--cp-ink);
+	font-size: 0.875rem;
+	line-height: 1.45;
+	word-break: break-all;
+}
+
+.cray-pay-warn {
+	margin: 0;
+	padding: 0.6rem 0.75rem;
+	border-radius: var(--cp-radius-sm);
+	background: var(--cp-amber-wash);
+	color: var(--cp-amber);
+	font-size: 0.8125rem;
+	font-weight: 600;
+}
+
+.cray-pay .cray-pay-copy {
+	justify-self: start;
+	margin: 0;
+	padding: 0.3rem 0.7rem;
+	border: 1px solid var(--cp-rule);
+	border-radius: 999px;
+	background: var(--cp-paper);
+	color: var(--cp-ink);
+	font: inherit;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1.3;
+	text-transform: none;
+	letter-spacing: 0;
+	cursor: pointer;
+	box-shadow: none;
+	white-space: nowrap;
+}
+
+.cray-pay .cray-pay-copy:hover {
+	border-color: var(--cp-ink-soft);
+}
+
+.cray-pay .cray-pay-copy.is-done {
+	border-color: var(--cp-accent);
+	color: var(--cp-accent);
+}
+
+/* -------------------------------------------------------------- submit */
+
+.cray-pay-message {
+	color: var(--cp-red);
+	font-weight: 600;
+	font-size: 0.9375rem;
+}
+
+.cray-pay-message:empty {
+	display: none;
+}
+
+.cray-pay .cray-pay-submit,
+.cray-pay .cray-pay-button {
+	display: block;
+	width: 100%;
+	margin: 0;
+	padding: 0.95rem 1.25rem;
+	border: 0;
+	border-radius: var(--cp-radius);
+	background: var(--cp-button);
+	color: var(--cp-on-button);
+	font: inherit;
+	font-size: 1.0625rem;
+	font-weight: 700;
+	line-height: 1.2;
+	text-align: center;
+	text-decoration: none;
+	text-transform: none;
+	letter-spacing: 0;
+	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+	box-shadow: none;
+	transition: background-color 0.15s ease;
+}
+
+.cray-pay .cray-pay-submit:hover,
+.cray-pay .cray-pay-button:hover {
+	background: var(--cp-button-hover);
+	color: var(--cp-on-button);
+}
+
+.cray-pay .cray-pay-submit:focus-visible,
+.cray-pay .cray-pay-button:focus-visible,
+.cray-pay .cray-pay-preset:focus-visible,
+.cray-pay .cray-pay-copy:focus-visible {
+	outline: none;
+	box-shadow: var(--cp-focus);
+}
+
+.cray-pay .cray-pay-submit[disabled] {
+	opacity: 0.7;
+	cursor: progress;
+}
+
+.cray-pay-secure {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+	margin: -0.5rem 0 0;
+	font-size: 0.8125rem;
+	color: var(--cp-ink-soft);
+}
+
+.cray-pay-error {
+	padding: 0.75rem 1rem;
+	border: 1px solid color-mix(in srgb, var(--cp-red) 30%, transparent);
+	border-radius: var(--cp-radius-sm);
+	background: var(--cp-red-wash);
+	color: var(--cp-red);
+}
+
+/* ---------------------------------------------------------- status slip */
+
+.cray-pay-slip {
+	gap: 1.1rem;
+}
+
+.cray-pay-slip-head {
+	display: flex;
+	gap: 0.9rem;
+	align-items: flex-start;
+}
+
+.cray-pay-slip-icon {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	background: var(--cp-mist);
+	color: var(--cp-ink);
+}
+
+.cray-pay-slip--ok .cray-pay-slip-icon {
+	background: var(--cp-success);
+	color: #fff;
+}
+
+.cray-pay-slip--bad .cray-pay-slip-icon {
+	background: var(--cp-red-wash);
+	color: var(--cp-red);
+}
+
+.cray-pay-slip--info .cray-pay-slip-icon {
+	background: var(--cp-amber-wash);
+	color: var(--cp-amber);
+}
+
+.cray-pay .cray-pay-slip-title {
+	margin: 0.15rem 0 0.2rem;
+	font-size: 1.25rem;
+	line-height: 1.3;
+	font-weight: 700;
+	color: var(--cp-ink);
+}
+
+.cray-pay .cray-pay-slip-title:focus {
+	outline: none;
+}
+
+.cray-pay-slip-body {
+	margin: 0;
+	color: var(--cp-ink-soft);
+}
+
+/* Receipt rows, separated by a perforation-style dashed rule. */
+.cray-pay .cray-pay-rows {
+	display: grid;
+	margin: 0;
+	padding: 0;
+	border-top: 1px dashed var(--cp-rule);
+}
+
+.cray-pay-row {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 1rem;
+	padding: 0.7rem 0;
+	border-bottom: 1px dashed var(--cp-rule);
+}
+
+.cray-pay .cray-pay-row dt {
+	margin: 0;
+	font-size: 0.875rem;
+	color: var(--cp-ink-soft);
+	font-weight: 400;
+}
+
+.cray-pay .cray-pay-row dd {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-width: 0;
+	margin: 0;
+	text-align: right;
+}
+
+.cray-pay-row-value {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	word-break: break-all;
+}
+
+.cray-pay-row--big .cray-pay-row-value {
+	font-size: 1.375rem;
+	font-weight: 700;
+	letter-spacing: 0.01em;
+}
+
+.cray-pay-crypto {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 1.1rem;
+	align-items: start;
+}
+
+.cray-pay-crypto .cray-pay-qr {
+	width: 156px;
+}
+
+.cray-pay-meter {
+	display: grid;
+	gap: 0.45rem;
+}
+
+.cray-pay-meter-label {
+	font-size: 0.875rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.cray-pay-meter-track {
+	display: block;
+	height: 6px;
+	overflow: hidden;
+	border-radius: 999px;
+	background: var(--cp-mist);
+}
+
+.cray-pay-meter-fill {
+	display: block;
+	height: 100%;
+	background: var(--cp-accent);
+	transform-origin: left center;
+	transition: transform 1s linear;
+}
+
+.cray-pay-meter.is-low .cray-pay-meter-fill {
+	background: var(--cp-amber);
+}
+
+.cray-pay-meter.is-low .cray-pay-meter-label {
+	color: var(--cp-amber);
+}
+
+.cray-pay-waiting {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	margin: 0;
+	font-size: 0.9375rem;
+	color: var(--cp-ink-soft);
+}
+
+.cray-pay-spinner {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	border: 2px solid var(--cp-rule);
+	border-top-color: var(--cp-accent);
+	border-radius: 50%;
+	animation: cray-pay-spin 0.9s linear infinite;
+}
+
+.cray-pay-slip.is-ringing .cray-pay-slip-icon {
+	animation: cray-pay-ring 1.6s ease-in-out infinite;
+}
+
+.cray-pay-ref {
+	margin: 0;
+	font-size: 0.75rem;
+	color: var(--cp-ink-soft);
+}
+
+.cray-pay-ref code {
+	padding: 0;
+	background: none;
+	color: inherit;
+	font-size: inherit;
+	word-break: break-all;
+}
+
+.cray-pay .cray-pay-link {
+	color: var(--cp-accent);
+	font-weight: 600;
+	text-transform: capitalize;
+}
+
+.cray-pay .cray-pay-link--plain {
+	display: inline-block;
+	margin-top: 0.75rem;
+	text-transform: none;
+}
+
+@keyframes cray-pay-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes cray-pay-ring {
+	0%, 60%, 100% {
+		transform: rotate(0);
+	}
+	10%, 30% {
+		transform: rotate(-9deg);
+	}
+	20%, 40% {
+		transform: rotate(9deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cray-pay-spinner,
+	.cray-pay-slip.is-ringing .cray-pay-slip-icon {
+		animation: none;
+	}
+	.cray-pay-meter-fill {
+		transition: none;
+	}
+}
+
+/* -------------------------------------------------------------- small */
+
+@media (max-width: 30rem) {
+	.cray-pay-form,
+	.cray-pay-slip {
+		padding: 1.25rem;
+		border-radius: var(--cp-radius);
+	}
+	.cray-pay .cray-pay-amount-input,
+	.cray-pay .cray-pay-amount-fixed {
+		font-size: 2rem;
+	}
+	.cray-pay-usdt,
+	.cray-pay-crypto {
+		grid-template-columns: 1fr;
+	}
+	.cray-pay-qr,
+	.cray-pay-crypto .cray-pay-qr {
+		width: 168px;
+		justify-self: center;
+	}
+	.cray-pay-row {
+		flex-wrap: wrap;
+	}
+	.cray-pay .cray-pay-row dd {
+		text-align: left;
+	}
+}
+
+/* --------------------------------------------- WooCommerce payment box */
+
+.cray-pay--wc {
+	max-width: none;
+	margin: 0.75rem 0 0;
+	display: grid;
+	gap: 0.9rem;
+}
+
+.cray-pay--wc .cray-pay-tiles {
+	grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+}
+
+.cray-pay--wc .cray-pay-extra {
+	background: rgba(255, 255, 255, 0.6);
+}
+
+/* ================================================================ designs
+ * Classic is the card above. Split and Spotlight put a brand panel (logo,
+ * headline, tagline) beside or above the same form; the form and the status
+ * slips lose their own card so the frame is the one surface.
+ */
+
+.cray-pay .cray-pay-panel p {
+	margin: 0;
+}
+
+.cray-pay-frame {
+	overflow: hidden;
+	background: var(--cp-paper);
+	border: 1px solid var(--cp-rule);
+	border-radius: var(--cp-radius-lg);
+	box-shadow: 0 1px 0 rgba(23, 32, 58, 0.04), 0 24px 48px -28px rgba(23, 32, 58, 0.35);
+}
+
+.cray-pay .cray-pay-main .cray-pay-form,
+.cray-pay .cray-pay-main .cray-pay-slip {
+	width: 100%;
+	max-width: 30rem;
+	margin-inline: auto;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+/* Logo: the image on an optional white plate, or the business initial. */
+.cray-pay-logo {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	align-self: flex-start;
+	max-width: 100%;
+}
+
+.cray-pay .cray-pay-logo img {
+	display: block;
+	width: auto;
+	height: auto;
+	max-width: 12rem;
+	max-height: 3rem;
+	margin: 0;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.cray-pay-logo.has-plate {
+	padding: 0.6rem 0.85rem;
+	background: #fff;
+	border-radius: min(var(--cp-radius), 14px);
+	box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.45);
+}
+
+.cray-pay-logo.is-initial {
+	width: 3.25rem;
+	height: 3.25rem;
+	padding: 0;
+	border: 2px solid currentColor;
+	border-radius: min(var(--cp-radius), 14px);
+	font-size: 1.4rem;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.cray-pay-logo.is-initial.has-plate {
+	border: 0;
+	color: var(--cp-panel);
+}
+
+.cray-pay-panel-headline {
+	font-weight: 700;
+	line-height: 1.15;
+	letter-spacing: -0.015em;
+	text-wrap: balance;
+}
+
+.cray-pay-panel-tagline {
+	max-width: 34ch;
+	text-wrap: pretty;
+}
+
+/* ------------------------------------------------------------- split */
+
+.cray-pay--split {
+	max-width: none;
+	margin-block: 2rem;
+	container-type: inline-size;
+}
+
+.cray-pay--split.alignfull .cray-pay-frame {
+	border-inline: 0;
+	border-radius: 0;
+}
+
+.cray-pay--split .cray-pay-frame {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.cray-pay--split .cray-pay-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	padding: 1.5rem;
+	background-color: var(--cp-panel);
+	color: var(--cp-on-panel);
+}
+
+.cray-pay--split.has-panel-image .cray-pay-panel {
+	background-image:
+		linear-gradient(180deg, color-mix(in srgb, var(--cp-panel) 70%, transparent), color-mix(in srgb, var(--cp-panel) 94%, transparent)),
+		var(--cp-panel-image);
+	background-size: cover;
+	background-position: center;
+}
+
+.cray-pay--split .cray-pay-panel-text {
+	display: grid;
+	gap: 0.4rem;
+}
+
+.cray-pay--split .cray-pay-panel-headline {
+	font-size: 1.5rem;
+	color: var(--cp-on-panel);
+}
+
+.cray-pay--split .cray-pay-panel-tagline {
+	color: var(--cp-on-panel-soft);
+	font-size: 0.975rem;
+}
+
+.cray-pay .cray-pay-panel-methods {
+	display: none;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cray-pay .cray-pay-panel-methods li {
+	margin: 0;
+	padding: 0.25rem 0.7rem;
+	border: 1px solid color-mix(in srgb, var(--cp-on-panel) 35%, transparent);
+	border-radius: 999px;
+	color: var(--cp-on-panel);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.cray-pay--split .cray-pay-main {
+	display: grid;
+	align-content: center;
+	padding: 1.5rem;
+}
+
+/* Side by side once the block itself is wide enough (works in any column or sidebar). */
+@container (min-width: 46rem) {
+	.cray-pay--split .cray-pay-frame {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		min-height: 38rem;
+	}
+	.cray-pay--split .cray-pay-panel {
+		gap: 2rem;
+		padding: clamp(2rem, 5cqi, 4rem);
+	}
+	.cray-pay--split .cray-pay-panel-text {
+		margin-top: auto;
+		gap: 0.85rem;
+	}
+	.cray-pay--split .cray-pay-panel-headline {
+		font-size: clamp(2rem, 4.2cqi, 3.25rem);
+	}
+	.cray-pay--split .cray-pay-panel-tagline {
+		font-size: 1.0625rem;
+	}
+	.cray-pay--split .cray-pay-panel-methods {
+		display: flex;
+	}
+	.cray-pay--split .cray-pay-main {
+		padding: clamp(2rem, 5cqi, 4rem);
+	}
+	.cray-pay--split .cray-pay-logo img {
+		max-height: 3.5rem;
+	}
+}
+
+/* --------------------------------------------------------- spotlight */
+
+.cray-pay--spotlight {
+	max-width: 36rem;
+	margin-inline: auto;
+}
+
+.cray-pay--spotlight .cray-pay-panel {
+	position: relative;
+	display: grid;
+	justify-items: center;
+	gap: 0.5rem;
+	padding: 4rem 1.75rem 0.25rem;
+	text-align: center;
+	isolation: isolate;
+}
+
+/* The brand band: panel colour, or the panel image under it. */
+.cray-pay--spotlight .cray-pay-panel::before {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: -1;
+	height: 7rem;
+	background-color: var(--cp-panel);
+}
+
+.cray-pay--spotlight.has-panel-image .cray-pay-panel::before {
+	background-image:
+		linear-gradient(180deg, color-mix(in srgb, var(--cp-panel) 35%, transparent), color-mix(in srgb, var(--cp-panel) 75%, transparent)),
+		var(--cp-panel-image);
+	background-size: cover;
+	background-position: center;
+}
+
+/* The logo sits on the edge of the band. */
+.cray-pay--spotlight .cray-pay-logo {
+	align-self: auto;
+	min-height: 5.5rem;
+	min-width: 5.5rem;
+	margin-bottom: 0.5rem;
+	padding: 0.85rem 1.1rem;
+	background: #fff;
+	color: var(--cp-panel);
+	border: 0;
+	border-radius: min(var(--cp-radius-lg), 22px);
+	box-shadow: 0 0 0 4px var(--cp-paper), 0 14px 30px -16px rgba(23, 32, 58, 0.55);
+}
+
+.cray-pay--spotlight .cray-pay-logo:not(.has-plate) {
+	background: var(--cp-paper);
+}
+
+.cray-pay--spotlight .cray-pay-logo img {
+	max-height: 3.5rem;
+	max-width: 11rem;
+}
+
+.cray-pay--spotlight .cray-pay-logo.is-initial {
+	width: 5.5rem;
+	height: 5.5rem;
+	padding: 0;
+	font-size: 2.25rem;
+	border-radius: 50%;
+}
+
+.cray-pay--spotlight .cray-pay-panel-text {
+	display: grid;
+	gap: 0.35rem;
+	justify-items: center;
+}
+
+.cray-pay--spotlight .cray-pay-panel-headline {
+	font-size: 1.625rem;
+	color: var(--cp-ink);
+}
+
+.cray-pay--spotlight .cray-pay-panel-tagline {
+	color: var(--cp-ink-soft);
+}
+
+.cray-pay--spotlight .cray-pay-main {
+	padding: 1.5rem 1.75rem 1.75rem;
+}
+
+.cray-pay--spotlight .cray-pay-main .cray-pay-head {
+	text-align: center;
+}
+
+@media (max-width: 30rem) {
+	.cray-pay--spotlight .cray-pay-panel {
+		padding-inline: 1.25rem;
+	}
+	.cray-pay--spotlight .cray-pay-main {
+		padding: 1.25rem;
+	}
+}
