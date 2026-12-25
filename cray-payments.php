@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Cray Payments
  * Description:       Accept payments through the Cray Finance API: cards (hosted checkout), NGN bank transfer to one-time virtual accounts, mobile money and USDT to a permanent wallet address, in every currency Cray supports. Uses Cray API v1. Works as a standalone payment form and as a WooCommerce gateway.
- * Version:           1.6.0
+ * Version:           1.6.1
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Cray
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CRAY_PAYMENTS_VERSION', '1.6.0' );
+define( 'CRAY_PAYMENTS_VERSION', '1.6.1' );
 define( 'CRAY_PAYMENTS_FILE', __FILE__ );
 define( 'CRAY_PAYMENTS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CRAY_PAYMENTS_URL', plugin_dir_url( __FILE__ ) );

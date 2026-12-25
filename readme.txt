@@ -1,7 +1,7 @@
 === Cray Payments ===
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.6.1
 License: GPLv2 or later
 
 Accept card, bank transfer (virtual account), mobile money and USDT payments through the Cray Finance API (v1), in every currency Cray supports: NGN, USD, GBP, EUR, CAD, GHS, KES, ZAR, ZMW, XOF, XAF, MZN and USDT.
