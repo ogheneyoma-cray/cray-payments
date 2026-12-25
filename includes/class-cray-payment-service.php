@@ -163,6 +163,9 @@ class Cray_Payment_Service {
 				case 'mobile_money':
 					$this->start_mobile_money( $txn, $args, $callback );
 					break;
+				case 'eft':
+					$this->start_eft( $txn, $callback );
+					break;
 				case 'usdt':
 					$this->start_usdt( $txn );
 					break;
@@ -189,7 +192,7 @@ class Cray_Payment_Service {
 	private function customer_message( Cray_Api_Exception $e ) {
 		// Account set-up problems on Cray's side (e.g. "no active URL-compatible channel found
 		// for KES/collection") mean nothing to a payer: say the method is unavailable instead.
-		if ( preg_match( '/\b(channel|not enabled|not configured|not activated|no active)\b/i', $e->getMessage() ) ) {
+		if ( preg_match( '/\b(channel|not enabled|not configured|not activated|no active|feature not available)\b/i', $e->getMessage() ) || 404 === $e->http_status ) {
 			return __( 'This payment method is not available for this currency right now. Please choose another method.', 'cray-payments' );
 		}
 		if ( in_array( $e->http_status, array( 400, 422 ), true ) || ( 200 === $e->http_status && '' !== $e->getMessage() ) ) {
@@ -416,6 +419,47 @@ class Cray_Payment_Service {
 						'cray_reference'  => isset( $data['reference'] ) ? (string) $data['reference'] : '',
 					)
 				),
+			)
+		);
+	}
+
+	/**
+	 * South African EFT: Cray returns a bank page (Ozow) where the payer logs in to
+	 * their own bank and approves the payment; they then come back to $callback.
+	 */
+	private function start_eft( array $txn, $callback ) {
+		$parts = preg_split( '/\s+/', trim( $txn['customer_name'] ), 2 );
+		$body  = array_filter(
+			array(
+				'customer_reference' => $txn['reference'],
+				'amount'             => $this->numeric_amount( $txn['amount'], $txn['currency'] ),
+				'currency'           => $txn['currency'],
+				'email'              => $txn['customer_email'],
+				'firstname'          => isset( $parts[0] ) ? $parts[0] : '',
+				'lastname'           => isset( $parts[1] ) ? $parts[1] : '',
+				'return_url'         => $callback,
+				'callback_url'       => $callback,
+				'display_name'       => substr( (string) Cray_Settings::get( 'business_name' ), 0, 60 ),
+			),
+			'strlen'
+		);
+
+		$resp     = $this->client->eft_initiate( $body );
+		$data     = isset( $resp['data'] ) && is_array( $resp['data'] ) ? $resp['data'] : array();
+		$redirect = isset( $data['redirect_url'] ) && is_string( $data['redirect_url'] ) && self::is_redirect_url( $data['redirect_url'] ) ? $data['redirect_url'] : '';
+		if ( '' === $redirect ) {
+			throw new Cray_Payment_Exception( __( 'The bank payment page could not be created. Please try again.', 'cray-payments' ) );
+		}
+
+		Cray_Transactions::update(
+			$txn['id'],
+			array(
+				'provider'     => isset( $data['payment_provider'] ) && is_string( $data['payment_provider'] ) ? sanitize_key( $data['payment_provider'] ) : '',
+				'instructions' => array(
+					'type'         => 'redirect',
+					'redirect_url' => $redirect,
+				),
+				'meta'         => array_merge( $txn['meta'], array( 'cray_reference' => isset( $data['reference'] ) ? (string) $data['reference'] : '' ) ),
 			)
 		);
 	}
@@ -735,6 +779,9 @@ class Cray_Payment_Service {
 			case 'mobile_money':
 				$resp = $client->momo_requery( $txn['reference'] );
 				break;
+			case 'eft':
+				$resp = $client->eft_requery( $txn['reference'] );
+				break;
 			case 'usdt':
 				// Deposits into the shared address are credited by handle_usdt_deposit();
 				// our own reference never reaches Cray, so there is nothing to query.
@@ -753,7 +800,7 @@ class Cray_Payment_Service {
 		}
 
 		// The answer must be about this attempt, not another one that shares a lookup key.
-		if ( 'mobile_money' === $txn['method'] && ! empty( $data['customer_reference'] ) && (string) $data['customer_reference'] !== $txn['reference'] ) {
+		if ( in_array( $txn['method'], array( 'mobile_money', 'eft' ), true ) && ! empty( $data['customer_reference'] ) && (string) $data['customer_reference'] !== $txn['reference'] ) {
 			Cray_Logger::warning( 'Requery answered for a different reference', array( 'reference' => $txn['reference'] ) );
 			return array( 'outcome' => 'not_found' );
 		}

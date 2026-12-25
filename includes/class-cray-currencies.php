@@ -60,6 +60,7 @@ class Cray_Currencies {
 			'card'          => __( 'Card', 'cray-payments' ),
 			'bank_transfer' => __( 'Bank transfer', 'cray-payments' ),
 			'mobile_money'  => __( 'Mobile money', 'cray-payments' ),
+			'eft'           => __( 'Instant EFT', 'cray-payments' ),
 			/* translators: %s: blockchain network, e.g. TRON (TRC-20) */
 			'usdt'          => sprintf( __( 'USDT on %s', 'cray-payments' ), Cray_Settings::usdt_network_label() ),
 		);
@@ -236,6 +237,11 @@ class Cray_Currencies {
 			$out['mobile_money'] = in_array( 'mobile_money', $enabled, true ) ? '' : $off;
 		}
 
+		// South African EFT: ZAR only, through the payer's own bank (Cray uses Ozow).
+		if ( 'ZAR' === $currency ) {
+			$out['eft'] = in_array( 'eft', $enabled, true ) ? '' : $off;
+		}
+
 		$reason = '';
 		if ( ! in_array( 'usdt', $enabled, true ) ) {
 			$reason = $off;
@@ -283,6 +289,9 @@ class Cray_Currencies {
 			if ( 'NGN' === $currency && 'palmpay' === strtolower( $provider ) ) {
 				return 100;
 			}
+		}
+		if ( 'eft' === $method ) {
+			return 1; // Cray: "Must be at least 1".
 		}
 		if ( 'bank_transfer' === $method && 'palmpay' === Cray_Settings::get( 'va_provider' ) ) {
 			return 100;

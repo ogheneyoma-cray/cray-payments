@@ -115,6 +115,16 @@ class Cray_Client {
 		return $this->request( 'POST', '/v2/momo/initiate', $body );
 	}
 
+	/** South African EFT (ZAR): the same v1 path family as mobile money (/api/v2/eft). */
+	public function eft_initiate( array $body ) {
+		return $this->request( 'POST', '/v2/eft/initiate', $body );
+	}
+
+	/** Takes the customer_reference sent on initiate. */
+	public function eft_requery( $customer_reference ) {
+		return $this->request( 'GET', '/v2/eft/requery/' . rawurlencode( $customer_reference ) );
+	}
+
 	public function momo_requery( $customer_reference ) {
 		return $this->request( 'GET', '/v2/momo/requery/' . rawurlencode( $customer_reference ) );
 	}

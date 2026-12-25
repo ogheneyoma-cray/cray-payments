@@ -265,6 +265,7 @@ class Cray_Frontend {
 			'card'          => '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 9.5h19M6 15h4"/>',
 			'bank_transfer' => '<path d="M3 9.5 12 4l9 5.5M5 10v7M9.5 10v7M14.5 10v7M19 10v7M3 20h18"/>',
 			'mobile_money'  => '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+			'eft'           => '<path d="M3 9.5 12 4l9 5.5M5 10v7M19 10v7M3 20h18"/><path d="m9 14 2 2 4-4"/>',
 			'usdt'          => '<circle cx="12" cy="12" r="9"/><path d="M8 8h8M12 8v9M8.5 11.2c1 .5 2.2.8 3.5.8s2.5-.3 3.5-.8"/>',
 		);
 		return '<svg class="cray-pay-method-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ( isset( $paths[ $method ] ) ? $paths[ $method ] : '' ) . '</svg>';
@@ -276,6 +277,7 @@ class Cray_Frontend {
 			'card'          => 'methodCard',
 			'bank_transfer' => 'methodBank',
 			'mobile_money'  => 'methodMomo',
+			'eft'           => 'methodEft',
 			'usdt'          => 'methodUsdt',
 		);
 		return isset( $keys[ $method ] ) ? Cray_Texts::get( $keys[ $method ] ) : $method;
@@ -289,6 +291,8 @@ class Cray_Frontend {
 				return Cray_Texts::get( 'hintBank' );
 			case 'mobile_money':
 				return Cray_Texts::get( 'hintMomo' );
+			case 'eft':
+				return Cray_Texts::get( 'hintEft' );
 			case 'usdt':
 				return Cray_Settings::usdt_network_label();
 		}

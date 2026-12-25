@@ -91,7 +91,7 @@ class Cray_Settings {
 			'live_subaccount_token'    => '',
 			'live_usdt_network'        => 'trc20',
 
-			'methods'                  => array( 'card', 'bank_transfer', 'mobile_money', 'usdt' ),
+			'methods'                  => array( 'card', 'bank_transfer', 'mobile_money', 'usdt' ), // EFT is off until Cray enables it for the account.
 			'currencies'               => Cray_Currencies::SUPPORTED,
 			'card_currencies'          => implode( ',', Cray_Currencies::FIAT ),
 			'va_provider'              => 'bloc',

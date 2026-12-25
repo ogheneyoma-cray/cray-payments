@@ -396,6 +396,9 @@
 		function minimumFor( method ) {
 			var row2 = data.currencies[ currency ] || {};
 			var min = Number( row2.min || 0 );
+			if ( method === 'eft' ) {
+				min = Math.max( min, 1 );
+			}
 			if ( method === 'mobile_money' ) {
 				if ( currency === 'XOF' || currency === 'XAF' ) {
 					min = Math.max( min, 200 );

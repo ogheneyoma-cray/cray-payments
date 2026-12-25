@@ -1,12 +1,13 @@
 # Cray Payments for WordPress
 
-Accept payments on a WordPress site through [Cray Finance](https://docs.crayfi.com): cards, bank transfer, mobile money and USDT, in every currency Cray supports.
+Accept payments on a WordPress site through [Cray Finance](https://docs.crayfi.com): cards, bank transfer, mobile money, Instant EFT and USDT, in every currency Cray supports.
 
 | Method | Currencies | How the payer pays |
 |---|---|---|
 | Card | NGN, USD, GBP, EUR, CAD, GHS, KES, ZAR, ZMW, XOF, XAF, MZN (the ones your Cray account allows) | On Cray's secure checkout page. Card numbers never touch your site. |
 | Bank transfer | NGN | Into a one-time account number made for that payment, with a countdown. |
 | Mobile money | NGN, GHS, KES, ZMW, XOF, XAF, MZN | Approves the payment on their phone. |
+| Instant EFT | ZAR | Approves the payment in their own South African bank, on a secure bank page, then comes back to your site. Cray must turn EFT on for your account first. |
 | USDT | USDT, and any currency you give a USDT rate | Sends USDT to your wallet address, shown with a QR code. |
 
 You can use it on its own, with a payment form on any page (donations, invoices, tickets, fees), or as a payment method in WooCommerce. WooCommerce is optional.
@@ -147,7 +148,7 @@ Choose carefully: the network can't be changed afterwards. **Remove address** on
 
 Go to **Cray Payments → Settings → Payment methods**.
 
-1. **Enabled methods:** tick the methods you want to offer (Card, Bank transfer, Mobile money, USDT). Payers only ever see the methods that work for the currency they're paying in.
+1. **Enabled methods:** tick the methods you want to offer (Card, Bank transfer, Mobile money, Instant EFT, USDT). Payers only ever see the methods that work for the currency they're paying in.
 2. **Currencies offered:** tick the currencies payers can pay in. For each currency the table shows:
    - **Ways to pay now:** what a payer would see today.
    - **Not available:** why a method is missing, such as *"No card subaccount selected"* or *"No USDT rate for this currency"*.
@@ -155,9 +156,10 @@ Go to **Cray Payments → Settings → Payment methods**.
    A currency with no way to pay is hidden from payers.
 3. **Card currencies:** the currencies your Cray account accepts on cards. Untick any your account isn't enabled for.
 4. **Card fees paid by:** **Merchant (you)** or **Customer**.
-5. **Bank transfer:** the bank provider for the one-time account (Bloc or PalmPay) and, for PalmPay, how long the account stays open.
-6. **USDT rates:** to accept USDT for a price in another currency (for example a USD price paid in USDT), enter how much USDT one unit of that currency is worth. Without a rate, USDT is offered only when the price is in USDT.
-7. Click **Save changes**.
+5. **Instant EFT (ZAR):** this is off until you tick it. Before you do, ask Cray to turn on **EFT Collections** for your account. Without that, payers who choose it are told the method isn't available. Cray's staging (Test) environment doesn't offer EFT yet, so it can only be tried with Live keys.
+6. **Bank transfer:** the bank provider for the one-time account (Bloc or PalmPay) and, for PalmPay, how long the account stays open.
+7. **USDT rates:** to accept USDT for a price in another currency (for example a USD price paid in USDT), enter how much USDT one unit of that currency is worth. Without a rate, USDT is offered only when the price is in USDT.
+8. Click **Save changes**.
 
 Then go to the **General** tab:
 
@@ -243,6 +245,7 @@ With **Live mode off**, open the page with the form and try each method you enab
    - **Card:** you're taken to Cray's checkout page. Pay with a test card from Cray's documentation, then you're brought back to your site.
    - **Bank transfer:** you see an account number, the bank and a countdown. On staging, use Cray's test tools to simulate the transfer.
    - **Mobile money:** choose the network and enter a phone number. On staging the request is simulated.
+   - **Instant EFT:** not available on staging yet. Try it with one small real payment after going live: you're taken to a bank page, you approve the payment in your bank, and you're brought back to your site.
    - **USDT:** you see the address, a QR code and the **exact** amount to send, including a few extra cents.
 3. Watch the status screen change to **Payment received**, or to failed or expired.
 4. Check the payment on the dashboard (see [step 12](#12-follow-your-payments-on-the-dashboard)). It's listed under **Test**.
@@ -352,6 +355,10 @@ define( 'CRAY_PAYMENTS_DISABLE_UPDATES', true );
 - Check that you copied the whole Secret Key from the right Cray dashboard (staging for Test, production for Live) and that it has the `collection` scope.
 - **SIGNATURE_REQUIRED:** turn on request signing ([step 16](#request-signing)).
 
+**Instant EFT isn't offered, or payers are told it isn't available**
+- It's only offered for ZAR, and only when ticked under **Enabled methods**.
+- "Not available right now" means Cray hasn't turned on EFT Collections for your account, or you're in Test mode (staging has no EFT). Ask Cray to enable it, and use Live keys.
+
 **Card isn't offered to payers**
 - No card subaccount is selected: click **Load subaccounts** and pick one ([step 4.4](#44-choose-the-card-subaccount-for-card-payments)).
 - The currency isn't in **Card currencies**.
@@ -427,7 +434,6 @@ add_action( 'cray_payments_transaction_review', function ( $txn, $problem ) { /*
 ### Not included
 
 - **Refunds:** make them in the Cray dashboard.
-- **EFT:** not part of Cray API v1.
 - **Entering card numbers on your own site:** cards always go through Cray's hosted checkout, so card data never touches your server.
 
 ---

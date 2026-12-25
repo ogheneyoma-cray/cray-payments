@@ -51,6 +51,8 @@ class Cray_Texts {
 					'hintBank'   => array( __( 'Bank transfer, small text', 'cray-payments' ), __( 'One-time account, 30 minutes', 'cray-payments' ) ),
 					'methodMomo' => array( __( 'Mobile money', 'cray-payments' ), __( 'Mobile money', 'cray-payments' ) ),
 					'hintMomo'   => array( __( 'Mobile money, small text', 'cray-payments' ), __( 'Pay from your mobile wallet', 'cray-payments' ) ),
+					'methodEft'  => array( __( 'Instant EFT (South Africa)', 'cray-payments' ), __( 'Instant EFT', 'cray-payments' ) ),
+					'hintEft'    => array( __( 'Instant EFT, small text', 'cray-payments' ), __( 'Pay from your South African bank', 'cray-payments' ) ),
 					'methodUsdt' => array( __( 'USDT', 'cray-payments' ), 'USDT', __( 'Its small text is always the network, so payers never send on the wrong one.', 'cray-payments' ) ),
 				),
 			),

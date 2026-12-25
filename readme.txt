@@ -1,10 +1,10 @@
 === Cray Payments ===
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 1.6.1
+Stable tag: 1.6.2
 License: GPLv2 or later
 
-Accept card, bank transfer (virtual account), mobile money and USDT payments through the Cray Finance API (v1), in every currency Cray supports: NGN, USD, GBP, EUR, CAD, GHS, KES, ZAR, ZMW, XOF, XAF, MZN and USDT.
+Accept card, bank transfer (virtual account), mobile money, Instant EFT and USDT payments through the Cray Finance API (v1), in every currency Cray supports: NGN, USD, GBP, EUR, CAD, GHS, KES, ZAR, ZMW, XOF, XAF, MZN and USDT.
 
 == Description ==
 
@@ -18,10 +18,11 @@ Methods and the currencies they appear for:
 * Card: Cray Hosted Checkout, so card numbers never touch this site. Currencies set in "Card currencies" (default: all fiat; remove any your Cray account is not enabled for).
 * Bank transfer: a one-time NGN virtual account per payment (Bloc or PalmPay), with countdown.
 * Mobile money: NGN (OPay, PalmPay), GHS, KES, ZMW, XOF (Senegal, Côte d'Ivoire, Benin, Togo, Mali, Burkina Faso), XAF (Cameroon), MZN.
+* Instant EFT: ZAR only. The payer approves the payment in their own South African bank on a page Cray provides (Ozow), then returns to the site. Off by default: Cray must enable EFT Collections for your account first, and Cray staging does not offer it yet.
 * USDT: one permanent deposit address per environment, requested by the admin (Settings → "Request permanent USDT address") on TRC-20, BEP-20 or ERC-20. Payers see it with a QR code as soon as they pick USDT. Each payment is given a unique USDT amount (a few cents above the price) so a deposit can be matched to it; deposits are credited from a signed webhook after the plugin checks them with Cray, and anything that cannot be matched exactly is held for review ("Mark as received" in Transactions). Offered for USDT itself and for currencies with a USDT rate.
 
 Mobile money uses POST /api/v2/momo/initiate, which is the path the Cray v1 documentation gives.
-EFT is not part of Cray API v1, so it is not offered.
+Instant EFT uses POST /api/v2/eft/initiate and GET /api/v2/eft/requery/{customer_reference} on the same v1 base URL.
 
 How payments are confirmed: a payment is marked paid only after the plugin asks Cray for the
 transaction status and the amount and currency match. Webhooks, the customer's return from Cray

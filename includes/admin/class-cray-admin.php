@@ -499,7 +499,7 @@ class Cray_Admin {
 							<?php foreach ( $labels as $key => $label ) : ?>
 								<label style="display:block"><input type="checkbox" name="methods[]" value="<?php echo esc_attr( $key ); ?>" <?php checked( in_array( $key, (array) $s['methods'], true ) ); ?>> <?php echo esc_html( $label ); ?></label>
 							<?php endforeach; ?>
-							<p class="description"><?php esc_html_e( 'Each payment only shows the methods that work for its currency: bank transfer (NGN), mobile money (NGN, GHS, KES, ZMW, XOF, XAF, MZN), card (the card currencies below), USDT (USDT, and currencies with a USDT rate).', 'cray-payments' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Each payment only shows the methods that work for its currency: bank transfer (NGN), mobile money (NGN, GHS, KES, ZMW, XOF, XAF, MZN), Instant EFT (ZAR; Cray must turn on EFT for your account), card (the card currencies below), USDT (USDT, and currencies with a USDT rate).', 'cray-payments' ); ?></p>
 						</td>
 					</tr>
 					<tr>

@@ -515,7 +515,7 @@
 		rates.addEventListener( 'input', function () { setDraft( 'usdt_rates', rates.value ); } );
 
 		S.body.appendChild( card( 'Payment methods', 'Each payment only shows the methods that work for its currency.', [
-			row( 'Enabled methods', mlist, 'Bank transfer is NGN only; mobile money covers NGN, GHS, KES, ZMW, XOF, XAF and MZN; card uses the card currencies below; USDT needs a USDT address and, for other currencies, a USDT rate.', { group: true } )
+			row( 'Enabled methods', mlist, 'Bank transfer is NGN only; mobile money covers NGN, GHS, KES, ZMW, XOF, XAF and MZN; Instant EFT is ZAR only and Cray must turn it on for your account; card uses the card currencies below; USDT needs a USDT address and, for other currencies, a USDT rate.', { group: true } )
 		] ) );
 		S.body.appendChild( card( 'Currencies offered', 'Payers can switch between the ticked currencies on forms with a custom amount. A currency appears only when at least one way to pay works for it.', [ h( 'div', { 'class': 'cd-tablewrap' }, [ ctable ] ) ] ) );
 		S.body.appendChild( card( 'Card', '', [
