@@ -5,7 +5,7 @@
  * Version:           1.6.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
- * Author:            Square Digitals
+ * Author:            Cray
  * License:           GPL-2.0-or-later
  * Text Domain:       cray-payments
  * WC requires at least: 8.0
