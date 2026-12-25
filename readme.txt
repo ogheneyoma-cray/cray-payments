@@ -30,11 +30,13 @@ five minutes.
 
 == Setup ==
 
+Step-by-step instructions: README.md, or https://github.com/ogheneyoma-cray/cray-payments#readme
+
 1. Cray dashboard → Settings → Developer:
    * create an API key with the `collection` scope;
    * there is no separate webhook secret: Cray signs every webhook with this same Secret Key
      (`hash` = base64 HMAC-SHA256 of the `data` object), so the API key also verifies webhooks;
-   * register a request-signing key (below) and note its key ID.
+   * only if Test connection reports SIGNATURE_REQUIRED: register a request-signing key (below) and note its key ID.
 2. Generate the signing key pair on your computer:
    openssl ecparam -name prime256v1 -genkey -noout -out cray-signing-key.pem
    openssl ec -in cray-signing-key.pem -pubout -out cray-signing-key.pub.pem
@@ -43,8 +45,8 @@ five minutes.
 3. WordPress → Cray Payments → Settings. There are two connections, each with its own URL and keys:
    - Sandbox (staging): https://dev-gateman.v3.connectramp.com/api with your staging key.
    - Live: https://pay.connectramp.com/api with your live key.
-   Choose which one takes payments with the Environment switch at the top. Use "Test connection"
-   and "Load subaccounts" on each. Every payment records its environment and is always checked
+   Choose which one takes payments with the Live mode switch at the top (off = Test). Use
+   "Test connection" and "Load subaccounts" on each. Every payment records its environment and is always checked
    against that environment, so switching never mixes sandbox and live payments.
 4. Cray dashboard → Your Business → Webhook: set the URL shown on the settings page (HTTPS only).
 

@@ -9,7 +9,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/cray-payments" "$root/dist"
 rsync -a \
 	--exclude '.git' --exclude '.github' --exclude '.gitignore' --exclude '.DS_Store' \
-	--exclude '.impeccable' --exclude 'bin' --exclude 'dist' --exclude 'node_modules' --exclude 'tests' \
+	--exclude '.impeccable' --exclude 'README.md' --exclude 'bin' --exclude 'dist' --exclude 'node_modules' --exclude 'tests' \
 	"$root/" "$work/cray-payments/"
 rm -f "$root/dist/cray-payments.zip"
 (cd "$work" && zip -qr "$root/dist/cray-payments.zip" cray-payments)
