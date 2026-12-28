@@ -307,7 +307,7 @@
 
 		var hook = card( 'Webhook', 'Add this URL in the Cray dashboard for both environments.', [
 			h( 'div', { 'class': 'cd-copyline' }, [ h( 'code', { text: d.webhook_url } ), copyButton( d.webhook_url ) ] ),
-			d.https ? null : h( 'p', { 'class': 'cd-warn', text: 'Cray only delivers webhooks to HTTPS addresses, and this site is on HTTP. Card, mobile money and bank transfer still settle through status checks; USDT needs a webhook or "Mark as received".' } )
+			d.https ? null : h( 'p', { 'class': 'cd-warn', text: 'Cray only delivers webhooks to HTTPS addresses, and this site is on HTTP. Card and mobile money still settle through status checks. Bank transfers and USDT need the webhook: without it, open the payment and enter its Cray transaction ID (bank transfer) or use "Mark as received" (USDT).' } )
 		] );
 		S.body.appendChild( hook );
 

@@ -41,7 +41,7 @@ You can use it on its own, with a payment form on any page (donations, invoices,
 You need:
 
 - **WordPress 6.2 or newer** and **PHP 7.4 or newer**. Your host's control panel shows both, as does WordPress under **Tools → Site Health → Info**.
-- **HTTPS on your site** (the address starts with `https://`). Cray only sends payment notifications (webhooks) to HTTPS addresses. Without HTTPS, most payments are still confirmed, more slowly, but USDT payments have to be confirmed by hand. See [step 6](#6-set-up-the-webhook).
+- **HTTPS on your site** (the address starts with `https://`). Cray only sends payment notifications (webhooks) to HTTPS addresses. Without HTTPS, card and mobile money payments are still confirmed, more slowly, but bank transfers and USDT payments have to be confirmed by hand. See [step 6](#6-set-up-the-webhook).
 - **A Cray Finance business account** with access to the Cray dashboard. Cray gives you two environments:
   - **Staging (Test):** practice payments. No real money moves. Use this first.
   - **Production (Live):** real payments.
@@ -171,7 +171,7 @@ Then go to the **General** tab:
 
 ## 6. Set up the webhook
 
-A webhook is a message Cray sends to your site the moment money arrives. It makes confirmations instant, and USDT payments **need** it.
+A webhook is a message Cray sends to your site the moment money arrives. It makes confirmations instant, and bank transfers and USDT payments **need** it.
 
 1. In **Cray Payments → Settings → Connection**, find **Webhook** and click **Copy**. The address looks like `https://your-site.com/wp-json/cray-payments/v1/webhook`.
 2. In the Cray dashboard, go to **Your Business → Webhook**.
@@ -179,7 +179,8 @@ A webhook is a message Cray sends to your site the moment money arrives. It make
 
 If your site isn't on HTTPS, the settings page warns you. Cray won't deliver webhooks there, so:
 
-- Card, bank transfer and mobile money are still confirmed by the plugin checking with Cray (every few seconds while the payer waits, and every 5 minutes in the background).
+- Card and mobile money are still confirmed by the plugin checking with Cray (every few seconds while the payer waits, and every 5 minutes in the background).
+- Bank transfers wait until you enter their Cray transaction ID ([step 15](#15-troubleshooting)).
 - USDT payments wait until you confirm them by hand with **Mark as received** (see [step 12](#12-follow-your-payments-on-the-dashboard)).
 
 ---
@@ -324,6 +325,8 @@ The check runs:
 - when Cray's webhook arrives,
 - when you click **Check with Cray** on the dashboard.
 
+**Bank transfers (NGN)** need the webhook. Cray can't look up a deposit by the plugin's own reference, only by the deposit's own ID. Cray's signed webhook says which account was paid and gives that ID. The plugin then checks the deposit with Cray before marking the payment paid. Without the webhook, a paid transfer stays **Waiting** and then **Expired** until you confirm it by hand ([step 15](#15-troubleshooting)).
+
 If money arrives but the amount or currency is wrong, the payment is set to **Needs attention**, so you can decide what to do in the Cray dashboard.
 
 **USDT:** each USDT payment asks for the converted amount plus a few cents (for example 25.37 instead of 25.00). That exact amount tells the plugin which payer sent the money, so payers must send it exactly. An amount stays reserved for two days so a late transfer is never credited to someone else. Deposits that can't be matched exactly are held for review.
@@ -365,6 +368,10 @@ define( 'CRAY_PAYMENTS_DISABLE_UPDATES', true );
 
 **A currency doesn't appear on the form**
 - It isn't ticked under **Currencies offered**, or no method works for it. The **Not available** column says why.
+
+**Bank transfers stay "Waiting" or become "Expired" although the payer paid**
+- The webhook isn't reaching your site: check that it's on HTTPS and that the address is set in the Cray dashboard you're using (staging or production).
+- To confirm one by hand, find the deposit in your Cray dashboard and check that the amount and account number match the payment. Then open the payment on the dashboard, enter the deposit's **transaction ID** and click **Confirm payment**. The plugin checks it with Cray, and each transaction can only be used once.
 
 **USDT payments stay "Waiting"**
 - The webhook isn't reaching your site (no HTTPS, or the address isn't set in Cray). Check in your Cray dashboard that the exact amount arrived, then use **Mark as received**.

@@ -217,6 +217,7 @@ class Cray_Dashboard {
 		register_rest_route( $ns, '/admin/transactions', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'transactions' ), 'permission_callback' => $allow, 'args' => $list ) );
 		register_rest_route( $ns, '/admin/export', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'export' ), 'permission_callback' => $allow, 'args' => $list ) );
 		register_rest_route( $ns, '/admin/transactions/(?P<id>\d+)/recheck', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'recheck' ), 'permission_callback' => $allow ) );
+		register_rest_route( $ns, '/admin/transactions/(?P<id>\d+)/deposit', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'deposit' ), 'permission_callback' => $allow ) );
 		register_rest_route( $ns, '/admin/transactions/(?P<id>\d+)/received', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'received' ), 'permission_callback' => $allow ) );
 
 		// Settings and payment form, shared with wp-admin through Cray_Settings_Actions.
@@ -441,6 +442,7 @@ class Cray_Dashboard {
 			'checked'            => self::local_time( $t['last_checked_at'] ),
 			'when'               => self::local_time( $paid && $t['paid_at'] ? $t['paid_at'] : $t['created_at'] ),
 			'can_recheck'        => ! $paid && 'usdt_deposit' !== $t['source'],
+			'can_link'           => Cray_Payment_Service::can_link_deposit( $t ),
 			'can_mark'           => 'usdt' === $t['method'] && in_array( $t['status'], array( 'pending', 'review', 'expired' ), true ),
 		);
 	}
@@ -456,6 +458,19 @@ class Cray_Dashboard {
 		}
 		$service = new Cray_Payment_Service();
 		return rest_ensure_response( self::public_row( $service->confirm( $txn ) ) );
+	}
+
+	/** Confirm a bank transfer with the transaction ID shown in the Cray dashboard. */
+	public static function deposit( WP_REST_Request $r ) {
+		$txn = Cray_Transactions::get( (int) $r['id'] );
+		if ( ! $txn ) {
+			return new WP_Error( 'cray_not_found', __( 'Transaction not found.', 'cray-payments' ), array( 'status' => 404 ) );
+		}
+		$in      = self::body( $r );
+		$id      = isset( $in['transaction_id'] ) && is_string( $in['transaction_id'] ) ? $in['transaction_id'] : '';
+		$service = new Cray_Payment_Service();
+		$result  = $service->confirm_by_transaction_id( $txn, $id, get_current_user_id() );
+		return is_wp_error( $result ) ? $result : rest_ensure_response( self::public_row( $result ) );
 	}
 
 	public static function received( WP_REST_Request $r ) {

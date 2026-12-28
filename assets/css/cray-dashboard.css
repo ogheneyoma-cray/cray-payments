@@ -461,6 +461,10 @@ html[data-theme="dark"] body.cd {
 .cd-dl { display: grid; grid-template-columns: 10em 1fr; gap: 8px 14px; margin: 0; font-size: 14px; }
 .cd-dl dt { color: var(--cd-ink-2); }
 .cd-dl dd { margin: 0; overflow-wrap: anywhere; }
+.cd-dialog-link { margin-top: 16px; font-size: 14px; }
+.cd-dialog-link label { display: block; margin-bottom: 6px; }
+.cd-dialog-link-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.cd-dialog-link-row input { flex: 1 1 200px; min-width: 0; }
 .cd-dialog-msg { min-height: 1.5em; margin: 14px 0 0; font-size: 14px; color: var(--cd-ink-2); }
 .cd-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; justify-content: flex-end; }
 @media (max-width: 480px) { .cd-dl { grid-template-columns: 1fr; gap: 0; } .cd-dl dd { margin-bottom: 8px; } }

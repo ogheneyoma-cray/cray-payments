@@ -4,8 +4,9 @@
  *
  * Signed events carry `hash` = base64(HMAC-SHA256(json_encode(data), Secret Key)) in the body.
  * The key is the environment's API (Secret) key: Cray has no separate webhook secret.
- * `payin` / `payout` events are unsigned. Either way a webhook is only a hint:
- * the attempt it names is confirmed by querying Cray before anything is marked paid.
+ * `payin` / `payout` events are unsigned. A webhook never marks anything paid by itself:
+ * the attempt is confirmed by querying Cray first. For bank transfers a signed webhook also
+ * supplies the deposit's IDs, because Cray cannot look a deposit up by our own reference.
  *
  * @package CrayPayments
  */
@@ -13,6 +14,12 @@
 defined( 'ABSPATH' ) || exit;
 
 class Cray_Webhook {
+
+	/** The only event that can link a deposit to a bank transfer payment. */
+	const BANK_DEPOSIT_EVENT = 'collection.virtualaccount.successful';
+
+	/** Seconds to wait before each follow-up check of a payment a webhook could not settle. */
+	const CONFIRM_DELAYS = array( 60, 240, 600, 900, 2400 );
 
 	const CONFIRM_HOOK = 'cray_payments_confirm';
 
@@ -210,26 +217,64 @@ class Cray_Webhook {
 			return new WP_REST_Response( array( 'ok' => true, 'usdt' => $outcome ), 200 );
 		}
 
+		// Cray does not know a bank transfer by our reference, only by the deposit's own
+		// IDs. A signed webhook is what ties those IDs to the account that was paid.
+		if ( $signed && self::BANK_DEPOSIT_EVENT === $event ) {
+			$paid_into = self::bank_transfer_for( $data, $raw, (string) $request->get_header( 'cray_webhook_key' ) );
+			if ( $paid_into ) {
+				$service = new Cray_Payment_Service();
+				$after   = $service->handle_bank_deposit( $paid_into, $data );
+				self::schedule_confirm( $after, 1 );
+				return new WP_REST_Response( array( 'ok' => true, 'status' => $after['status'] ), 200 );
+			}
+		}
+
 		$txn = self::locate( $data );
 		if ( ! $txn ) {
 			Cray_Logger::info( 'Webhook for an unknown transaction', array( 'event' => $event, 'customer_reference' => isset( $data['customer_reference'] ) ? $data['customer_reference'] : '' ) );
 			return new WP_REST_Response( array( 'ok' => true, 'ignored' => 'unknown_transaction' ), 200 );
 		}
 
-		// For USDT the deposit's own reference is what Cray's query endpoint knows.
-		// It comes from the payload, so it is only used when the signature verified.
-		$query_ref = '';
-
+		// Nothing from the payload is used in the lookup, so this is safe even when unsigned.
 		$service = new Cray_Payment_Service();
-		$after   = $service->confirm( $txn, $query_ref );
-
-		// Cray's query index can lag its webhook: check again shortly if still pending.
-		if ( Cray_Transactions::STATUS_PENDING === $after['status'] ) {
-			wp_schedule_single_event( time() + 60, self::CONFIRM_HOOK, array( (int) $txn['id'], $query_ref ) );
-			wp_schedule_single_event( time() + 300, self::CONFIRM_HOOK, array( (int) $txn['id'], $query_ref ) );
-		}
+		$after   = $service->confirm( $txn );
+		self::schedule_confirm( $after, 1 );
 
 		return new WP_REST_Response( array( 'ok' => true, 'status' => $after['status'] ), 200 );
+	}
+
+	/**
+	 * The bank transfer payment a signed deposit webhook paid into. The signature
+	 * must verify with the key of the environment the payment belongs to.
+	 */
+	private static function bank_transfer_for( array $data, $raw, $hint ) {
+		foreach ( Cray_Settings::ENVIRONMENTS as $env ) {
+			if ( ! self::verify( $raw, $hint, $env ) ) {
+				continue;
+			}
+			foreach ( self::targets( $data ) as $target ) {
+				$txn = Cray_Transactions::get_by_pay_to( $target, $env, 'bank_transfer' );
+				if ( $txn ) {
+					return $txn;
+				}
+			}
+		}
+		return null;
+	}
+
+	/** Cray's query index can lag its webhook: check again later while the payment is unsettled. */
+	private static function schedule_confirm( array $txn, $attempt ) {
+		if ( $attempt > count( self::CONFIRM_DELAYS ) || ! self::needs_confirm( $txn ) ) {
+			return;
+		}
+		// The attempt number keeps the arguments distinct: WordPress drops identical events close together.
+		wp_schedule_single_event( time() + self::CONFIRM_DELAYS[ $attempt - 1 ], self::CONFIRM_HOOK, array( (int) $txn['id'], (int) $attempt ) );
+	}
+
+	/** Pending, or expired although a signed webhook reported a deposit for it. */
+	private static function needs_confirm( array $txn ) {
+		return Cray_Transactions::STATUS_PENDING === $txn['status']
+			|| ( Cray_Transactions::STATUS_EXPIRED === $txn['status'] && ! empty( $txn['meta']['bank_deposit'] ) );
 	}
 
 	/** Find the attempt a webhook is about. */
@@ -304,12 +349,12 @@ class Cray_Webhook {
 		}
 	}
 
-	public static function scheduled_confirm( $id, $query_ref = '' ) {
+	public static function scheduled_confirm( $id, $attempt = 1 ) {
 		$txn = Cray_Transactions::get( (int) $id );
-		if ( ! $txn || Cray_Transactions::STATUS_PENDING !== $txn['status'] ) {
+		if ( ! $txn || ! self::needs_confirm( $txn ) ) {
 			return;
 		}
 		$service = new Cray_Payment_Service();
-		$service->confirm( $txn, (string) $query_ref );
+		self::schedule_confirm( $service->confirm( $txn ), max( 1, (int) $attempt ) + 1 );
 	}
 }

@@ -840,14 +840,19 @@
 		].filter( function ( f ) { return f && f[ 1 ]; } );
 
 		var actions = h( 'div', { 'class': 'cd-dialog-actions' } );
-		function act( path, label, confirmText ) {
+		function act( path, label, confirmText, getBody ) {
 			var b = h( 'button', { type: 'button', 'class': 'cd-btn', text: label, on: { click: function () {
+				var body = getBody ? getBody() : undefined;
+				if ( getBody && ! body ) {
+					msg.textContent = 'Enter the transaction ID from your Cray dashboard first.';
+					return;
+				}
 				if ( confirmText && ! window.confirm( confirmText ) ) {
 					return;
 				}
 				b.disabled = true;
 				msg.textContent = 'Working…';
-				api( 'transactions/' + t.id + '/' + path, null, 'POST' ).then( function ( row ) {
+				api( 'transactions/' + t.id + '/' + path, null, 'POST', body ).then( function ( row ) {
 					openDetail( row );
 					ui.dialog.querySelector( '.cd-dialog-msg' ).textContent = 'Status: ' + ( cfg.statuses[ row.status ] || row.status ) + '.';
 					reload( false );
@@ -860,6 +865,20 @@
 		}
 		if ( t.can_recheck ) {
 			actions.appendChild( act( 'recheck', 'Check with Cray' ) );
+		}
+		var link = null;
+		if ( t.can_link ) {
+			var txid = h( 'input', { type: 'text', id: 'cd-txid', autocomplete: 'off', spellcheck: 'false', maxlength: '100' } );
+			link = h( 'div', { 'class': 'cd-dialog-link' }, [
+				h( 'label', { 'for': 'cd-txid', text: 'Paid, but not confirmed? Enter the Cray transaction ID' } ),
+				h( 'div', { 'class': 'cd-dialog-link-row' }, [
+					txid,
+					act( 'deposit', 'Confirm payment', 'Only do this if your Cray dashboard shows this transaction paid ' + money( t.pay_amount, t.pay_currency ) + ' into account ' + t.pay_to + '. Continue?', function () {
+						var v = txid.value.trim();
+						return v ? { transaction_id: v } : null;
+					} )
+				] )
+			] );
 		}
 		if ( t.can_mark ) {
 			actions.appendChild( act( 'received', 'Mark as received', 'Only do this after you have confirmed in your Cray dashboard that ' + money( t.pay_amount, t.pay_currency ) + ' arrived at the USDT address. Mark this payment as received?' ) );
@@ -879,6 +898,9 @@
 			acc.push( h( 'dd', { text: f[ 1 ] } ) );
 			return acc;
 		}, [] ) ) );
+		if ( link ) {
+			dlg.appendChild( link );
+		}
 		dlg.appendChild( msg );
 		dlg.appendChild( actions );
 		if ( ! dlg.open ) {

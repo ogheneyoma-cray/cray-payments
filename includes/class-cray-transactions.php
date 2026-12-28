@@ -150,14 +150,23 @@ class Cray_Transactions {
 		return self::hydrate( $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE reference = %s", (string) $reference ) ) ); // phpcs:ignore WordPress.DB
 	}
 
-	/** Latest attempt paying into an account number or crypto address. */
-	public static function get_by_pay_to( $pay_to ) {
+	/**
+	 * Latest attempt paying into an account number or crypto address.
+	 *
+	 * @param string $pay_to Account number or address.
+	 * @param string $env    Only this environment: Test and Live account numbers can overlap.
+	 * @param string $method Only this payment method.
+	 */
+	public static function get_by_pay_to( $pay_to, $env = '', $method = '' ) {
 		global $wpdb;
 		$pay_to = trim( (string) $pay_to );
 		if ( '' === $pay_to ) {
 			return null;
 		}
 		$table = self::table();
+		if ( '' !== $env && '' !== $method ) {
+			return self::hydrate( $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE pay_to = %s AND environment = %s AND method = %s ORDER BY id DESC LIMIT 1", $pay_to, $env, $method ) ) ); // phpcs:ignore WordPress.DB
+		}
 		return self::hydrate( $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE pay_to = %s ORDER BY id DESC LIMIT 1", $pay_to ) ) ); // phpcs:ignore WordPress.DB
 	}
 

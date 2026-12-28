@@ -23,6 +23,7 @@ class Cray_Admin {
 		add_action( 'admin_post_cray_payments_recheck', array( __CLASS__, 'recheck' ) );
 		add_action( 'admin_post_cray_payments_usdt_wallet', array( __CLASS__, 'usdt_wallet' ) );
 		add_action( 'admin_post_cray_payments_usdt_forget', array( __CLASS__, 'usdt_forget' ) );
+		add_action( 'admin_post_cray_payments_deposit', array( __CLASS__, 'deposit' ) );
 		add_action( 'admin_post_cray_payments_mark_received', array( __CLASS__, 'mark_received' ) );
 		add_action( 'admin_bar_menu', array( __CLASS__, 'admin_bar' ), 100 );
 		add_action( 'admin_notices', array( __CLASS__, 'key_notice' ) );
@@ -164,6 +165,26 @@ class Cray_Admin {
 			self::notice_redirect( 'success', __( 'Marked as received.', 'cray-payments' ), self::SLUG . '-transactions' );
 		}
 		self::notice_redirect( 'error', __( 'This transaction cannot be marked as received.', 'cray-payments' ), self::SLUG . '-transactions' );
+	}
+
+	/** Confirm a bank transfer with the transaction ID shown in the Cray dashboard. */
+	public static function deposit() {
+		if ( ! current_user_can( self::CAP ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'cray-payments' ) );
+		}
+		$id = isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0;
+		check_admin_referer( 'cray_payments_deposit_' . $id );
+		$txn = Cray_Transactions::get( $id );
+		if ( ! $txn ) {
+			self::notice_redirect( 'error', __( 'Transaction not found.', 'cray-payments' ), self::SLUG . '-transactions' );
+		}
+		$service = new Cray_Payment_Service();
+		$result  = $service->confirm_by_transaction_id( $txn, isset( $_POST['transaction_id'] ) ? sanitize_text_field( wp_unslash( $_POST['transaction_id'] ) ) : '', get_current_user_id() );
+		if ( is_wp_error( $result ) ) {
+			self::notice_redirect( 'error', esc_html( $result->get_error_message() ), self::SLUG . '-transactions' );
+		}
+		/* translators: %s: status */
+		self::notice_redirect( 'info', sprintf( __( 'Checked with Cray. Status: %s', 'cray-payments' ), esc_html( $result['status'] ) ), self::SLUG . '-transactions' );
 	}
 
 	public static function recheck() {
@@ -423,7 +444,7 @@ class Cray_Admin {
 				</div>
 
 				<?php if ( ! is_ssl() ) : ?>
-					<div class="notice notice-warning inline"><p><?php esc_html_e( 'Cray only delivers webhooks to HTTPS URLs. This site is on HTTP, so webhooks cannot reach it. Card, mobile money and bank transfer still settle through status checks; USDT deposits need a signed webhook (or you mark them received by hand). Use HTTPS or a tunnel (Local Live Link, ngrok) to test webhooks.', 'cray-payments' ); ?></p></div>
+					<div class="notice notice-warning inline"><p><?php esc_html_e( 'Cray only delivers webhooks to HTTPS URLs. This site is on HTTP, so webhooks cannot reach it. Card and mobile money still settle through status checks. Bank transfers and USDT need the webhook: without it, confirm bank transfers with their Cray transaction ID, and mark USDT received by hand. Use HTTPS or a tunnel (Local Live Link, ngrok) to test webhooks.', 'cray-payments' ); ?></p></div>
 				<?php endif; ?>
 				<p><?php esc_html_e( 'Webhook URL for the Cray dashboard (both environments):', 'cray-payments' ); ?> <code><?php echo esc_html( Cray_Settings::webhook_url() ); ?></code></p>
 
@@ -1297,6 +1318,15 @@ class Cray_Admin {
 						</td>
 						<td>
 							<?php if ( 'paid' !== $txn['status'] && 'usdt_deposit' !== $txn['source'] ) : ?><a class="button button-small" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=cray_payments_recheck&id=' . $txn['id'] ), 'cray_payments_recheck_' . $txn['id'] ) ); ?>"><?php esc_html_e( 'Check status', 'cray-payments' ); ?></a><?php endif; ?>
+							<?php if ( Cray_Payment_Service::can_link_deposit( $txn ) ) : ?>
+								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:6px" onsubmit="return confirm('<?php echo esc_js( sprintf( /* translators: 1: amount, 2: account number */ __( 'Only do this if your Cray dashboard shows this transaction paid %1$s into account %2$s. Continue?', 'cray-payments' ), $txn['currency'] . ' ' . $txn['amount'], $txn['pay_to'] ) ); ?>');">
+									<input type="hidden" name="action" value="cray_payments_deposit">
+									<input type="hidden" name="id" value="<?php echo (int) $txn['id']; ?>">
+									<?php wp_nonce_field( 'cray_payments_deposit_' . $txn['id'], '_wpnonce', true ); ?>
+									<input type="text" name="transaction_id" required maxlength="100" autocomplete="off" style="width:150px" placeholder="<?php esc_attr_e( 'Cray transaction ID', 'cray-payments' ); ?>" aria-label="<?php esc_attr_e( 'Cray transaction ID', 'cray-payments' ); ?>">
+									<button class="button button-small"><?php esc_html_e( 'Confirm payment', 'cray-payments' ); ?></button>
+								</form>
+							<?php endif; ?>
 							<?php if ( 'usdt' === $txn['method'] && in_array( $txn['status'], array( 'pending', 'review', 'expired' ), true ) ) : ?>
 								<a class="button button-small" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=cray_payments_mark_received&id=' . $txn['id'] ), 'cray_payments_mark_received_' . $txn['id'] ) ); ?>" onclick="return confirm('<?php echo esc_js( __( 'Only do this after confirming the USDT arrived (amount and address) in your Cray dashboard. Mark as received?', 'cray-payments' ) ); ?>');"><?php esc_html_e( 'Mark as received', 'cray-payments' ); ?></a>
 							<?php endif; ?>

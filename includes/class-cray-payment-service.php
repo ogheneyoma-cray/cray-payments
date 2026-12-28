@@ -7,6 +7,9 @@
  * asks Cray for the transaction's status and checks the amount and currency
  * against what was stored when the payment started.
  *
+ * Bank transfers need one more thing: Cray cannot find a deposit by our reference, so its
+ * signed webhook (or an admin with the transaction ID) says which deposit paid which account.
+ *
  * @package CrayPayments
  */
 
@@ -29,6 +32,12 @@ class Cray_Payment_Service {
 
 	/** How long Cray's query endpoint may lag a webhook before "not found" is believed. */
 	const NOT_FOUND_GRACE = 10 * MINUTE_IN_SECONDS;
+
+	/** How long Cray may take to confirm a deposit its signed webhook reported, before a person must look. */
+	const DEPOSIT_GRACE = HOUR_IN_SECONDS;
+
+	/** Clock difference allowed between this site and Cray when comparing times. */
+	const CLOCK_TOLERANCE = 5 * MINUTE_IN_SECONDS;
 
 	/** @var Cray_Client Client for the active environment (new payments). */
 	private $client;
@@ -725,6 +734,109 @@ class Cray_Payment_Service {
 		return false;
 	}
 
+	/**
+	 * A deposit into a one-time bank account, reported by a webhook whose signature
+	 * verified with this payment's environment key. The deposit's IDs are kept so
+	 * every later check can use them, then the deposit is confirmed with Cray.
+	 *
+	 * In these webhooks `customer_reference` is Cray's `reference` for the deposit and
+	 * `transaction_reference` is its `provider_reference`; neither is our reference.
+	 *
+	 * @return array The updated row.
+	 */
+	public function handle_bank_deposit( array $txn, array $data ) {
+		if ( in_array( $txn['status'], array( Cray_Transactions::STATUS_PAID, Cray_Transactions::STATUS_CANCELLED ), true ) ) {
+			$tref = self::first_string( $data, array( 'transaction_reference' ) );
+			if ( '' !== $tref && $tref !== (string) $txn['provider_reference'] ) {
+				Cray_Logger::warning( 'Another deposit arrived for a payment that is already closed', array( 'reference' => $txn['reference'], 'deposit' => $tref ) );
+			}
+			return $txn;
+		}
+		$cref = self::first_string( $data, array( 'customer_reference' ) );
+		$tref = self::first_string( $data, array( 'transaction_reference' ) );
+		if ( '' === $cref || '' === $tref ) {
+			Cray_Logger::warning( 'Bank deposit webhook without its references', array( 'reference' => $txn['reference'] ) );
+			return $this->confirm( $txn );
+		}
+		Cray_Transactions::merge_meta(
+			$txn['id'],
+			array(
+				'bank_deposit' => array(
+					'reference'          => $cref,
+					'provider_reference' => $tref,
+					'amount'             => self::first_string( $data, array( 'amount' ) ),
+					'linked_at'          => time(),
+				),
+			)
+		);
+		return $this->confirm( Cray_Transactions::get( $txn['id'] ) );
+	}
+
+	/**
+	 * An admin says which Cray transaction paid a bank transfer, for when no webhook
+	 * reached the site. Cray must confirm it. Its answer does not name the account that
+	 * was paid, so matching the deposit to the account is the admin's responsibility.
+	 *
+	 * @return array|WP_Error The updated row, or why it was refused.
+	 */
+	public function confirm_by_transaction_id( array $txn, $transaction_id, $user_id ) {
+		$transaction_id = trim( (string) $transaction_id );
+		if ( ! self::can_link_deposit( $txn ) ) {
+			return new WP_Error( 'cray_no_link', __( 'Only an unpaid bank transfer can be confirmed with a transaction ID.', 'cray-payments' ), array( 'status' => 400 ) );
+		}
+		if ( ! preg_match( '/^[A-Za-z0-9_-]{6,100}$/', $transaction_id ) ) {
+			return new WP_Error( 'cray_bad_id', __( 'Enter the transaction ID exactly as your Cray dashboard shows it.', 'cray-payments' ), array( 'status' => 400 ) );
+		}
+
+		try {
+			$resp = $this->client_for( $txn )->query( $transaction_id );
+		} catch ( Cray_Api_Exception $e ) {
+			$message = $e->is_not_found()
+				? __( 'Cray has no transaction with that ID in this environment.', 'cray-payments' )
+				/* translators: %s: error message */
+				: sprintf( __( 'Could not check with Cray: %s', 'cray-payments' ), $e->getMessage() );
+			return new WP_Error( 'cray_lookup', $message, array( 'status' => 400 ) );
+		}
+		$data = isset( $resp['data'] ) && is_array( $resp['data'] ) ? $resp['data'] : array();
+
+		if ( 'paid' !== self::classify( self::first_string( $data, array( 'status' ) ) ) ) {
+			return new WP_Error( 'cray_not_paid', __( 'Cray does not show that transaction as successful.', 'cray-payments' ), array( 'status' => 400 ) );
+		}
+		// Several IDs open the same deposit, so duplicates are found by the one Cray returns.
+		$provider_ref = self::first_string( $data, array( 'provider_reference' ) );
+		if ( '' === $provider_ref ) {
+			return new WP_Error( 'cray_no_reference', __( 'Cray did not return a reference for that transaction, so it cannot be used.', 'cray-payments' ), array( 'status' => 400 ) );
+		}
+		$other = Cray_Transactions::get_by_provider_reference( $provider_ref );
+		if ( $other && (int) $other['id'] !== (int) $txn['id'] ) {
+			/* translators: %s: payment reference */
+			return new WP_Error( 'cray_used', sprintf( __( 'That transaction is already recorded on payment %s.', 'cray-payments' ), $other['reference'] ), array( 'status' => 400 ) );
+		}
+		$created = strtotime( self::first_string( $data, array( 'created' ) ) );
+		if ( ! $created || $created + self::CLOCK_TOLERANCE < strtotime( $txn['created_at'] . ' UTC' ) ) {
+			return new WP_Error( 'cray_too_old', __( 'That transaction was made before this payment started, so it cannot be for it.', 'cray-payments' ), array( 'status' => 400 ) );
+		}
+
+		$this->apply(
+			$txn,
+			array(
+				'outcome'            => 'paid',
+				'amount'             => self::first_string( $data, array( 'amount' ) ),
+				'currency'           => strtoupper( self::first_string( $data, array( 'currency' ) ) ),
+				'provider_reference' => $provider_ref,
+				'message'            => '',
+				/* translators: %d: user id */
+				'note'               => sprintf( __( 'Matched to its Cray transaction by admin user #%d.', 'cray-payments' ), (int) $user_id ),
+			)
+		);
+		return Cray_Transactions::get( $txn['id'] );
+	}
+
+	/** Can an admin confirm this payment with a Cray transaction ID? */
+	public static function can_link_deposit( array $txn ) {
+		return 'bank_transfer' === $txn['method'] && ! in_array( $txn['status'], array( Cray_Transactions::STATUS_PAID, Cray_Transactions::STATUS_CANCELLED ), true );
+	}
+
 	private static function first_string( array $row, array $keys ) {
 		foreach ( $keys as $key ) {
 			if ( isset( $row[ $key ] ) && is_scalar( $row[ $key ] ) && '' !== trim( (string) $row[ $key ] ) ) {
@@ -739,11 +851,10 @@ class Cray_Payment_Service {
 	/**
 	 * Ask Cray where a payment stands and apply the answer.
 	 *
-	 * @param array  $txn             Transaction row.
-	 * @param string $query_reference Reference to look up, when it differs from ours (USDT deposits).
+	 * @param array $txn Transaction row.
 	 * @return array The updated row.
 	 */
-	public function confirm( array $txn, $query_reference = '' ) {
+	public function confirm( array $txn ) {
 		if ( Cray_Transactions::STATUS_PAID === $txn['status'] || Cray_Transactions::STATUS_CANCELLED === $txn['status'] ) {
 			return $txn;
 		}
@@ -751,7 +862,7 @@ class Cray_Payment_Service {
 		Cray_Transactions::touch_checked( $txn['id'] );
 
 		try {
-			$result = $this->lookup( $txn, $query_reference );
+			$result = $this->lookup( $txn );
 		} catch ( Cray_Api_Exception $e ) {
 			if ( $e->is_not_found() ) {
 				$result = array( 'outcome' => 'not_found' );
@@ -769,9 +880,9 @@ class Cray_Payment_Service {
 	/**
 	 * @return array{outcome:string,amount?:string,currency?:string,provider_reference?:string,message?:string}
 	 */
-	private function lookup( array $txn, $query_reference ) {
-		$client = $this->client_for( $txn );
-		$ref    = '' !== $query_reference ? $query_reference : $txn['reference'];
+	private function lookup( array $txn ) {
+		$client  = $this->client_for( $txn );
+		$deposit = 'bank_transfer' === $txn['method'] && ! empty( $txn['meta']['bank_deposit']['reference'] ) ? $txn['meta']['bank_deposit'] : null;
 		switch ( $txn['method'] ) {
 			case 'card':
 				$resp = $client->checkout_query( $txn['reference'] );
@@ -790,8 +901,8 @@ class Cray_Payment_Service {
 				}
 				$resp = $client->query( (string) $txn['meta']['deposit_reference'] );
 				break;
-			default: // bank_transfer: deposits carry the account's reference as customer_reference.
-				$resp = $client->query( $ref );
+			default: // bank_transfer: Cray knows the deposit by its own reference, learnt from the signed webhook.
+				$resp = $client->query( $deposit ? (string) $deposit['reference'] : $txn['reference'] );
 		}
 
 		$data = isset( $resp['data'] ) && is_array( $resp['data'] ) ? $resp['data'] : null;
@@ -803,6 +914,25 @@ class Cray_Payment_Service {
 		if ( in_array( $txn['method'], array( 'mobile_money', 'eft' ), true ) && ! empty( $data['customer_reference'] ) && (string) $data['customer_reference'] !== $txn['reference'] ) {
 			Cray_Logger::warning( 'Requery answered for a different reference', array( 'reference' => $txn['reference'] ) );
 			return array( 'outcome' => 'not_found' );
+		}
+
+		// Cray's record must be the very deposit the signed webhook described.
+		if ( $deposit ) {
+			$amount  = self::first_string( $data, array( 'amount' ) );
+			$problem = '';
+			if ( self::first_string( $data, array( 'reference' ) ) !== $deposit['reference'] || self::first_string( $data, array( 'provider_reference' ) ) !== $deposit['provider_reference'] ) {
+				$problem = __( 'Cray\'s record of this deposit has different references from its webhook.', 'cray-payments' );
+			} elseif ( ! is_numeric( $amount ) || ! is_numeric( $deposit['amount'] ) || abs( (float) $amount - (float) $deposit['amount'] ) >= 0.005 ) {
+				$problem = __( 'The webhook amount does not match Cray\'s record.', 'cray-payments' );
+			}
+			if ( '' !== $problem ) {
+				return array(
+					'outcome'            => 'review',
+					'message'            => $problem,
+					'provider_reference' => '',
+					'amount'             => '',
+				);
+			}
 		}
 
 		$provider_ref = '';
@@ -841,26 +971,18 @@ class Cray_Payment_Service {
 			$problem = $this->amount_problem( $txn, $result );
 			if ( '' !== $problem ) {
 				// Money arrived but not as expected: hold for a person to decide.
-				$changed = Cray_Transactions::transition(
-					$txn['id'],
-					Cray_Transactions::STATUS_REVIEW,
-					array( Cray_Transactions::STATUS_PENDING, Cray_Transactions::STATUS_EXPIRED, Cray_Transactions::STATUS_FAILED ),
-					$problem,
-					array(
-						'provider_reference' => $result['provider_reference'],
-						'amount_received'    => $result['amount'],
-					)
-				);
-				if ( $changed ) {
-					Cray_Logger::warning( 'Payment held for review', array( 'reference' => $txn['reference'], 'problem' => $problem ) );
-					do_action( 'cray_payments_transaction_review', Cray_Transactions::get( $txn['id'] ), $problem );
-				}
+				$this->hold_for_review( $txn, $problem, $result['provider_reference'], $result['amount'] );
 				return;
 			}
-			if ( Cray_Transactions::mark_paid( $txn['id'], $result['provider_reference'], $result['amount'] ) ) {
+			if ( Cray_Transactions::mark_paid( $txn['id'], $result['provider_reference'], $result['amount'], isset( $result['note'] ) ? $result['note'] : '' ) ) {
 				Cray_Logger::info( 'Payment confirmed', array( 'reference' => $txn['reference'], 'method' => $txn['method'] ) );
 				do_action( 'cray_payments_transaction_paid', Cray_Transactions::get( $txn['id'] ) );
 			}
+			return;
+		}
+
+		if ( 'review' === $result['outcome'] ) {
+			$this->hold_for_review( $txn, $result['message'], $result['provider_reference'], $result['amount'] );
 			return;
 		}
 
@@ -868,6 +990,14 @@ class Cray_Payment_Service {
 			$note = '' !== $result['message'] ? $result['message'] : __( 'The payment was not completed.', 'cray-payments' );
 			if ( Cray_Transactions::transition( $txn['id'], Cray_Transactions::STATUS_FAILED, $pending, $note ) ) {
 				do_action( 'cray_payments_transaction_failed', Cray_Transactions::get( $txn['id'] ), $note );
+			}
+			return;
+		}
+
+		// A signed webhook reported money for this payment: never let it quietly expire.
+		if ( ! empty( $txn['meta']['bank_deposit']['linked_at'] ) ) {
+			if ( time() - (int) $txn['meta']['bank_deposit']['linked_at'] > self::DEPOSIT_GRACE ) {
+				$this->hold_for_review( $txn, __( 'Cray reported a deposit for this payment but has not confirmed it. Check it in the Cray dashboard.', 'cray-payments' ), '', '' );
 			}
 			return;
 		}
@@ -881,6 +1011,25 @@ class Cray_Payment_Service {
 			if ( Cray_Transactions::transition( $txn['id'], Cray_Transactions::STATUS_EXPIRED, $pending, __( 'No payment was received in time.', 'cray-payments' ) ) ) {
 				do_action( 'cray_payments_transaction_failed', Cray_Transactions::get( $txn['id'] ), 'expired' );
 			}
+		}
+	}
+
+	/** Money may have arrived, but a person has to decide what to do with it. */
+	private function hold_for_review( array $txn, $problem, $provider_reference, $amount ) {
+		$extra = array( 'provider_reference' => $provider_reference );
+		if ( '' !== $amount ) {
+			$extra['amount_received'] = $amount;
+		}
+		$changed = Cray_Transactions::transition(
+			$txn['id'],
+			Cray_Transactions::STATUS_REVIEW,
+			array( Cray_Transactions::STATUS_PENDING, Cray_Transactions::STATUS_EXPIRED, Cray_Transactions::STATUS_FAILED ),
+			$problem,
+			$extra
+		);
+		if ( $changed ) {
+			Cray_Logger::warning( 'Payment held for review', array( 'reference' => $txn['reference'], 'problem' => $problem ) );
+			do_action( 'cray_payments_transaction_review', Cray_Transactions::get( $txn['id'] ), $problem );
 		}
 	}
 
