@@ -320,6 +320,14 @@ If a payer has paid and nothing is listed under **Webhooks**, Cray's webhook isn
 
 Entries are kept for up to 30 days and only administrators can see them. Keys are hidden, but webhooks can include the sender's name and account number.
 
+Choose what is kept under **Settings → General → Logging**:
+
+- **Everything** (default).
+- **Without personal details** hides who paid, but keeps amounts, statuses, transaction IDs and the account number that was paid.
+- **Off** records nothing new in Logs. If a payment isn't confirmed, you won't be able to see what Cray sent.
+
+A change applies to new entries only. It doesn't affect how payments are confirmed.
+
 ### Changing the dashboard address
 
 Go to **Settings → General → This dashboard** (or the same field in WordPress admin), change the address and save.
@@ -396,7 +404,7 @@ define( 'CRAY_PAYMENTS_DISABLE_UPDATES', true );
 - Go to **Settings → Permalinks** in WordPress and click **Save Changes** without changing anything. This refreshes WordPress's addresses.
 
 **Something else**
-- Turn on **Debug log** under **Settings → General** and try again. Every request and response then appears in **Logs** on the payments dashboard. Keys are hidden. Turn it off when you're done.
+- Turn on **Debug log** under **Settings → General** and try again. Every request and response then appears in **Logs** on the payments dashboard, unless **Logging** is off. Keys are hidden. Turn it off when you're done.
 
 ---
 

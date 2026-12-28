@@ -63,6 +63,9 @@ class Cray_Logs {
 	 */
 	public static function add( $kind, $level, $message, array $context = array(), $reference = '', $environment = '' ) {
 		global $wpdb;
+		if ( 'off' === Cray_Settings::logging() ) {
+			return;
+		}
 		if ( 'unverified' === $kind && self::too_many_unverified() ) {
 			return;
 		}

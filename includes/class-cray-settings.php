@@ -100,10 +100,17 @@ class Cray_Settings {
 			'fee_bearer'               => 'merchant',
 			'business_name'            => get_bloginfo( 'name' ),
 			'success_page_id'          => 0,
+			'logging'                  => 'full',
 			'debug'                    => 0,
 			'dashboard_slug'           => 'payments-dashboard',
 			'texts'                    => array(),
 		) + Cray_Appearance::defaults() + Cray_Form_Config::defaults();
+	}
+
+	/** What the dashboard's Logs keep: 'full', 'private' (no personal details) or 'off'. */
+	public static function logging() {
+		$mode = self::get( 'logging' );
+		return in_array( $mode, array( 'private', 'off' ), true ) ? $mode : 'full';
 	}
 
 	/** USDT networks Cray can provision, and how to recognise each in the supported-assets list. */

@@ -539,6 +539,8 @@
 		page.addEventListener( 'change', function () { setDraft( 'success_page_id', +page.value ); } );
 		var slug = input( val( 'dashboard_slug', d.dashboard_slug ), { 'class': 'cd-code', spellcheck: 'false' } );
 		slug.addEventListener( 'input', function () { setDraft( 'dashboard_slug', slug.value ); } );
+		var logging = select( [ [ 'full', 'Everything' ], [ 'private', 'Without personal details' ], [ 'off', 'Off' ] ], val( 'logging', d.logging ) );
+		logging.addEventListener( 'change', function () { setDraft( 'logging', logging.value ); } );
 		var debug = toggle( !! +val( 'debug', d.debug ), 'Log API requests and responses (secrets are hidden)' );
 		debug.box.addEventListener( 'change', function () { setDraft( 'debug', debug.box.checked ? 1 : 0 ); } );
 
@@ -550,7 +552,8 @@
 			row( 'Address', ( function () { var w = h( 'div', { 'class': 'cd-prefixed' }, [ h( 'span', { 'class': 'cd-prefix', text: d.home } ), slug ] ); slug.id = id( 'slug' ); w.labelFor = slug.id; return w; }() ), 'Only administrators can open it. After saving a new address, the dashboard moves there.' )
 		] ) );
 		S.body.appendChild( card( 'Troubleshooting', '', [
-			row( 'Debug log', debug, 'Adds every request and response to Logs. Webhooks and problems are always logged. Turn off when done.' ),
+			row( 'Logging', logging, 'What the Logs tab keeps: webhooks received and what the plugin did. "Without personal details" hides who paid but keeps amounts and transaction IDs. Applies to new entries. Payments are confirmed the same way whatever you choose.' ),
+			row( 'Debug log', debug, 'Also logs every request to Cray and its response. Turn off when done.' ),
 			row( 'Key encryption', h( 'p', { 'class': 'cd-keystate is-' + ( 'database' === d.key_source ? 'bad' : 'ok' ), text: {
 				constant: 'Keys are encrypted with CRAY_PAYMENTS_ENCRYPTION_KEY from wp-config.php.',
 				'wp-config': 'Keys are encrypted with the security keys in wp-config.php. Adding CRAY_PAYMENTS_ENCRYPTION_KEY there keeps them readable if those keys are ever changed.',
@@ -1066,11 +1069,13 @@
 
 	function renderLogs( d ) {
 		L.body.textContent = '';
-		L.sub.textContent = 'Every webhook this site receives, and what the plugin did. Kept for ' + d.keep_days + ' days.';
+		L.sub.textContent = 'off' === d.logging
+			? 'Logging is off, so nothing new is recorded. Turn it on under Settings → General. Existing entries are kept for ' + d.keep_days + ' days.'
+			: 'Every webhook this site receives, and what the plugin did. Kept for ' + d.keep_days + ' days.' + ( 'private' === d.logging ? ' Payer details are hidden.' : '' );
 		L.count.textContent = d.total ? d.total + ( 1 === d.total ? ' entry' : ' entries' ) : '';
 		if ( ! d.items.length ) {
-			var kids = [ L.search ? 'Nothing matches that search.' : ( 'webhooks' === L.show ? 'No webhooks received yet. ' : 'Nothing logged yet.' ) ];
-			if ( 'webhooks' === L.show && ! L.search ) {
+			var kids = [ L.search ? 'Nothing matches that search.' : ( 'off' === d.logging ? 'Logging is off.' : ( 'webhooks' === L.show ? 'No webhooks received yet. ' : 'Nothing logged yet.' ) ) ];
+			if ( 'webhooks' === L.show && ! L.search && 'off' !== d.logging ) {
 				kids.push( d.https ? 'Check that this address is set in your Cray dashboard: ' : 'Cray only sends webhooks to HTTPS addresses, and this site is on HTTP. Address: ' );
 				kids.push( h( 'code', { text: d.webhook_url } ) );
 			}

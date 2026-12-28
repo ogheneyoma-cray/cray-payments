@@ -246,8 +246,8 @@ class Cray_Webhook {
 					'signature' => $signature,
 					'outcome'   => $outcome,
 					'error'     => $error,
-					'data'      => isset( $payload['data'] ) ? Cray_Logger::redact( $payload['data'] ) : null,
-					'body'      => $payload ? null : substr( wp_check_invalid_utf8( $raw, true ), 0, 500 ),
+					'data'      => isset( $payload['data'] ) ? Cray_Logger::storable( $payload['data'] ) : null,
+					'body'      => $payload ? null : Cray_Logger::storable( substr( wp_check_invalid_utf8( $raw, true ), 0, 500 ) ),
 				),
 				function ( $v ) {
 					return null !== $v && '' !== $v;

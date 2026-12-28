@@ -149,6 +149,9 @@ class Cray_Settings_Actions {
 			$page                   = absint( $in['success_page_id'] );
 			$out['success_page_id'] = $page && 'page' === get_post_type( $page ) ? $page : 0;
 		}
+		if ( isset( $in['logging'] ) && in_array( $in['logging'], array( 'full', 'private', 'off' ), true ) ) {
+			$out['logging'] = $in['logging'];
+		}
 		if ( isset( $in['debug'] ) ) {
 			$out['debug'] = empty( $in['debug'] ) ? 0 : 1;
 		}

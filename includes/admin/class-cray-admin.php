@@ -627,6 +627,17 @@ class Cray_Admin {
 						</td>
 					</tr>
 					<tr>
+						<th scope="row"><label for="cray-logging"><?php esc_html_e( 'Logging', 'cray-payments' ); ?></label></th>
+						<td>
+							<select id="cray-logging" name="logging">
+								<option value="full" <?php selected( 'full', Cray_Settings::logging() ); ?>><?php esc_html_e( 'Everything', 'cray-payments' ); ?></option>
+								<option value="private" <?php selected( 'private', Cray_Settings::logging() ); ?>><?php esc_html_e( 'Without personal details', 'cray-payments' ); ?></option>
+								<option value="off" <?php selected( 'off', Cray_Settings::logging() ); ?>><?php esc_html_e( 'Off', 'cray-payments' ); ?></option>
+							</select>
+							<p class="description"><?php esc_html_e( 'What the payments dashboard keeps under Logs: webhooks received and what the plugin did. "Without personal details" hides who paid but keeps amounts and transaction IDs. Applies to new entries. Payments are confirmed the same way whatever you choose.', 'cray-payments' ); ?></p>
+						</td>
+					</tr>
+					<tr>
 						<th scope="row"><?php esc_html_e( 'Debug log', 'cray-payments' ); ?></th>
 						<td><label><input type="checkbox" name="debug" value="1" <?php checked( 1, (int) $s['debug'] ); ?>> <?php esc_html_e( 'Log API requests and responses (secrets are redacted)', 'cray-payments' ); ?></label></td>
 					</tr>

@@ -436,6 +436,7 @@ class Cray_Dashboard {
 				'pages'       => max( 1, (int) ceil( $found['total'] / Cray_Logs::PER_PAGE ) ),
 				'page'        => $page,
 				'keep_days'   => Cray_Logs::KEEP_DAYS,
+				'logging'     => Cray_Settings::logging(),
 				'webhook_url' => Cray_Settings::webhook_url(),
 				'https'       => is_ssl(),
 			)
@@ -627,6 +628,7 @@ class Cray_Dashboard {
 			'business_name'     => (string) $s['business_name'],
 			'success_page_id'   => (int) $s['success_page_id'],
 			'pages'             => $pages,
+			'logging'           => Cray_Settings::logging(),
 			'debug'             => (int) $s['debug'],
 			'dashboard_slug'    => self::slug(),
 			'dashboard_url'     => self::url(),
