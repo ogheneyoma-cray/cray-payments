@@ -441,6 +441,12 @@ html[data-theme="dark"] body.cd {
 	.cd-table--list td:nth-child(5) { grid-column: 2; grid-row: 3; text-align: right; }
 	.cd-table--list td.cd-open { display: none; }
 	.cd-table--list td.cd-empty { grid-column: 1 / -1; }
+	/* Logs: each entry becomes a block; tapping it opens the details. */
+	.cd-table--logs thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+	.cd-table--logs, .cd-table--logs tbody, .cd-table--logs tr, .cd-table--logs td { display: block; width: 100%; }
+	.cd-table--logs tr { padding: 12px 0; border-bottom: 1px solid var(--cd-line); }
+	.cd-table--logs td { border: 0; padding: 0 0 4px !important; }
+	.cd-table--logs td.cd-open { padding: 0 !important; text-align: left; }
 }
 
 /* ------------------------------------------------------------ dialog */
@@ -461,6 +467,8 @@ html[data-theme="dark"] body.cd {
 .cd-dl { display: grid; grid-template-columns: 10em 1fr; gap: 8px 14px; margin: 0; font-size: 14px; }
 .cd-dl dt { color: var(--cd-ink-2); }
 .cd-dl dd { margin: 0; overflow-wrap: anywhere; }
+.cd-dialog-head .cd-log-title { font-size: 18px; overflow-wrap: anywhere; }
+.cd-log-json { max-height: 320px; margin: 16px 0 0; padding: 12px; overflow: auto; border-radius: 8px; background: var(--cd-surface-2); box-shadow: inset 0 0 0 1px var(--cd-line); font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cd-dialog-link { margin-top: 16px; font-size: 14px; }
 .cd-dialog-link label { display: block; margin-bottom: 6px; }
 .cd-dialog-link-row { display: flex; flex-wrap: wrap; gap: 8px; }

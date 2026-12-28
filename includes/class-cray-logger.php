@@ -1,6 +1,7 @@
 <?php
 /**
- * Logging with secret redaction. Uses the WooCommerce logger when present
+ * Logging with secret redaction. Entries appear on the payments dashboard (Logs), and
+ * also go to the WooCommerce logger when present
  * (WooCommerce > Status > Logs, source "cray-payments"), otherwise error_log.
  *
  * @package CrayPayments
@@ -52,10 +53,12 @@ class Cray_Logger {
 	}
 
 	private static function write( $level, $message, $context ) {
-		$line = (string) $message;
+		$line    = (string) $message;
+		$context = self::redact( (array) $context );
 		if ( ! empty( $context ) ) {
-			$line .= ' ' . wp_json_encode( self::redact( $context ) );
+			$line .= ' ' . wp_json_encode( $context );
 		}
+		Cray_Logs::add( 'activity', $level, $message, $context, isset( $context['reference'] ) && is_scalar( $context['reference'] ) ? $context['reference'] : '', isset( $context['env'] ) && is_scalar( $context['env'] ) ? $context['env'] : '' );
 		if ( function_exists( 'wc_get_logger' ) ) {
 			wc_get_logger()->log( $level, $line, array( 'source' => self::SOURCE ) );
 			return;

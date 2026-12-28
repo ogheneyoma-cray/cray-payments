@@ -1,7 +1,7 @@
 === Cray Payments ===
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 1.6.3
+Stable tag: 1.6.4
 License: GPLv2 or later
 
 Accept card, bank transfer (virtual account), mobile money, Instant EFT and USDT payments through the Cray Finance API (v1), in every currency Cray supports: NGN, USD, GBP, EUR, CAD, GHS, KES, ZAR, ZMW, XOF, XAF, MZN and USDT.
@@ -114,6 +114,7 @@ Administrators open /payments-dashboard/ on the site (the address is set in Cray
 * Counts of paid, waiting, needs-attention and failed attempts across all currencies.
 * Every payment, with search and filters, a details view, "Check with Cray", for bank transfers "Confirm payment" with a Cray transaction ID and, for USDT, "Mark as received".
 * CSV download of whatever the filters show.
+* Logs: every webhook received (event, signature check, result, contents) and plugin activity, kept for up to 30 days.
 
 "Received" means what arrived on the pay side: a USD price paid in USDT counts as USDT, cents included. Days follow the site's time zone. Test and Live data are kept apart.
 

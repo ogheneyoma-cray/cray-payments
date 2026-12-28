@@ -550,7 +550,7 @@
 			row( 'Address', ( function () { var w = h( 'div', { 'class': 'cd-prefixed' }, [ h( 'span', { 'class': 'cd-prefix', text: d.home } ), slug ] ); slug.id = id( 'slug' ); w.labelFor = slug.id; return w; }() ), 'Only administrators can open it. After saving a new address, the dashboard moves there.' )
 		] ) );
 		S.body.appendChild( card( 'Troubleshooting', '', [
-			row( 'Debug log', debug, 'Writes to the WooCommerce log, or the PHP error log without WooCommerce. Turn off when done.' ),
+			row( 'Debug log', debug, 'Adds every request and response to Logs. Webhooks and problems are always logged. Turn off when done.' ),
 			row( 'Key encryption', h( 'p', { 'class': 'cd-keystate is-' + ( 'database' === d.key_source ? 'bad' : 'ok' ), text: {
 				constant: 'Keys are encrypted with CRAY_PAYMENTS_ENCRYPTION_KEY from wp-config.php.',
 				'wp-config': 'Keys are encrypted with the security keys in wp-config.php. Adding CRAY_PAYMENTS_ENCRYPTION_KEY there keeps them readable if those keys are ever changed.',
@@ -993,4 +993,140 @@
 		mount: formMount,
 		show: function () { sizePreview(); }
 	};
+
+	// ============================================================== LOGS
+
+	var L = { show: '', search: '', page: 1, seq: 0 };
+	var SIGNATURES = { valid: 'Signature valid', invalid: 'Signature not valid', missing: 'Not signed' };
+	var LEVELS = { debug: 'Debug', info: 'Info', warning: 'Warning', error: 'Error' };
+
+	function logsMount( root ) {
+		L.tabs = h( 'div', { 'class': 'cd-seg', role: 'group', 'aria-label': 'Show' }, [ [ '', 'Everything' ], [ 'webhooks', 'Webhooks' ], [ 'problems', 'Problems' ] ].map( function ( t ) {
+			return h( 'button', { type: 'button', 'data-show': t[ 0 ], text: t[ 1 ], on: { click: function () { L.show = t[ 0 ]; L.page = 1; loadLogs(); } } } );
+		} ) );
+		var search = h( 'input', { type: 'search', 'aria-label': 'Search logs', placeholder: 'Reference, transaction ID, account number…', maxlength: '100' } );
+		var timer;
+		search.addEventListener( 'input', function () {
+			clearTimeout( timer );
+			timer = setTimeout( function () { L.search = search.value.trim(); L.page = 1; loadLogs(); }, 300 );
+		} );
+		L.search_el = search;
+		L.count = h( 'p', { 'class': 'cd-count', 'aria-live': 'polite' } );
+		L.body = h( 'tbody' );
+		L.prev = h( 'button', { type: 'button', 'class': 'cd-btn cd-btn--quiet', text: 'Previous', on: { click: function () { L.page--; loadLogs(); } } } );
+		L.next = h( 'button', { type: 'button', 'class': 'cd-btn cd-btn--quiet', text: 'Next', on: { click: function () { L.page++; loadLogs(); } } } );
+		L.info = h( 'span', { 'class': 'cd-pageinfo' } );
+		L.sub = h( 'p', { 'class': 'cd-card-sub', text: 'Every webhook this site receives, and what the plugin did.' } );
+		root.appendChild( h( 'section', { 'class': 'cd-card', 'aria-labelledby': 'cd-logs-h' }, [
+			h( 'div', { 'class': 'cd-card-head' }, [
+				h( 'div', {}, [ h( 'h2', { id: 'cd-logs-h', 'class': 'cd-h', text: 'Logs' } ), L.sub ] ),
+				h( 'button', { type: 'button', 'class': 'cd-btn cd-btn--quiet', text: 'Refresh', on: { click: function () { loadLogs(); } } } )
+			] ),
+			h( 'div', { 'class': 'cd-listfilters' }, [ L.tabs, search ] ),
+			L.count,
+			h( 'div', { 'class': 'cd-tablewrap' }, [ h( 'table', { 'class': 'cd-table cd-table--logs' }, [
+				h( 'thead', {}, [ h( 'tr', {}, [
+					h( 'th', { scope: 'col', text: 'Time' } ),
+					h( 'th', { scope: 'col', text: 'Entry' } ),
+					h( 'th', { scope: 'col', text: 'Result' } ),
+					h( 'th', { scope: 'col', text: 'Environment' } ),
+					h( 'th', { scope: 'col' }, [ h( 'span', { 'class': 'cd-sr', text: 'Details' } ) ] )
+				] ) ] ),
+				L.body
+			] ) ] ),
+			h( 'nav', { 'class': 'cd-pager', 'aria-label': 'Log pages' }, [ L.prev, L.info, L.next ] )
+		] ) );
+	}
+
+	function loadLogs() {
+		var mine = ++L.seq;
+		Array.prototype.forEach.call( L.tabs.children, function ( b ) {
+			b.setAttribute( 'aria-pressed', b.getAttribute( 'data-show' ) === L.show ? 'true' : 'false' );
+		} );
+		api( 'logs', { show: L.show, search: L.search, page: L.page } ).then( function ( d ) {
+			if ( mine === L.seq ) {
+				renderLogs( d );
+			}
+		} ).catch( function ( e ) {
+			if ( mine === L.seq ) {
+				L.count.textContent = 'Could not load the logs: ' + e.message;
+			}
+		} );
+	}
+
+	function logResult( r ) {
+		if ( r.webhook ) {
+			return [
+				h( 'span', { 'class': 'cd-payer', text: r.outcome || LEVELS[ r.level ] || r.level } ),
+				h( 'span', { 'class': 'cd-payer-sub' + ( 'invalid' === r.signature ? ' cd-warn-text' : '' ), text: SIGNATURES[ r.signature ] || '' } )
+			];
+		}
+		return [ h( 'span', { 'class': 'warning' === r.level || 'error' === r.level ? 'cd-warn-text' : '', text: LEVELS[ r.level ] || r.level } ) ];
+	}
+
+	function renderLogs( d ) {
+		L.body.textContent = '';
+		L.sub.textContent = 'Every webhook this site receives, and what the plugin did. Kept for ' + d.keep_days + ' days.';
+		L.count.textContent = d.total ? d.total + ( 1 === d.total ? ' entry' : ' entries' ) : '';
+		if ( ! d.items.length ) {
+			var kids = [ L.search ? 'Nothing matches that search.' : ( 'webhooks' === L.show ? 'No webhooks received yet. ' : 'Nothing logged yet.' ) ];
+			if ( 'webhooks' === L.show && ! L.search ) {
+				kids.push( d.https ? 'Check that this address is set in your Cray dashboard: ' : 'Cray only sends webhooks to HTTPS addresses, and this site is on HTTP. Address: ' );
+				kids.push( h( 'code', { text: d.webhook_url } ) );
+			}
+			L.body.appendChild( h( 'tr', {}, [ h( 'td', { colspan: 5, 'class': 'cd-empty' }, kids ) ] ) );
+		}
+		d.items.forEach( function ( r ) {
+			var open = h( 'button', { type: 'button', 'class': 'cd-link', text: 'Details', 'aria-label': 'Details for ' + r.message + ', ' + r.when } );
+			var tr = h( 'tr', { 'class': 'cd-row' }, [
+				h( 'td', { 'class': 'cd-when', text: r.when } ),
+				h( 'td', {}, [
+					h( 'span', { 'class': 'cd-payer', text: r.message } ),
+					h( 'span', { 'class': 'cd-payer-sub', text: ( r.webhook ? 'Webhook' : 'Activity' ) + ( r.reference ? ' · ' + r.reference : '' ) } )
+				] ),
+				h( 'td', {}, logResult( r ) ),
+				h( 'td', { text: r.environment ? ( CD.cfg.envs[ r.environment ] || r.environment ) : '—' } ),
+				h( 'td', { 'class': 'cd-open' }, [ open ] )
+			] );
+			tr.addEventListener( 'click', function () {
+				if ( ! String( window.getSelection ? window.getSelection() : '' ) ) {
+					openLog( r );
+				}
+			} );
+			L.body.appendChild( tr );
+		} );
+		L.prev.hidden = L.next.hidden = d.pages <= 1;
+		L.prev.disabled = d.page <= 1;
+		L.next.disabled = d.page >= d.pages;
+		L.info.textContent = d.pages > 1 ? 'Page ' + d.page + ' of ' + d.pages : '';
+	}
+
+	function openLog( r ) {
+		var dlg = CD.dialog();
+		var fields = [
+			[ 'Time', r.when ],
+			[ 'Type', r.webhook ? 'Webhook' : 'Activity' ],
+			[ 'Level', LEVELS[ r.level ] || r.level ],
+			[ 'Signature', SIGNATURES[ r.signature ] ],
+			[ 'Result', r.outcome ],
+			[ 'Environment', CD.cfg.envs[ r.environment ] ],
+			[ 'Payment', r.reference ]
+		].filter( function ( f ) { return f[ 1 ]; } );
+		var close = h( 'button', { type: 'button', 'class': 'cd-btn', text: 'Close', on: { click: function () { dlg.close(); } } } );
+		dlg.textContent = '';
+		dlg.appendChild( h( 'div', { 'class': 'cd-dialog-head' }, [ h( 'h2', { id: 'cd-dialog-h', 'class': 'cd-h cd-log-title', text: r.message } ) ] ) );
+		dlg.appendChild( h( 'dl', { 'class': 'cd-dl' }, fields.reduce( function ( acc, f ) {
+			return acc.concat( [ h( 'dt', { text: f[ 0 ] } ), h( 'dd', { text: f[ 1 ] } ) ] );
+		}, [] ) ) );
+		if ( r.details ) {
+			dlg.appendChild( h( 'pre', { 'class': 'cd-log-json', tabindex: '0', 'aria-label': 'Full entry', text: r.details } ) );
+		}
+		dlg.appendChild( h( 'div', { 'class': 'cd-dialog-actions' }, [ r.details ? copyButton( r.details ) : null, close ] ) );
+		if ( ! dlg.open ) {
+			dlg.showModal();
+		}
+		close.focus();
+	}
+
+	CD.views.logs = { mount: logsMount, show: function () { loadLogs(); } };
 }() );

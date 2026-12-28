@@ -308,6 +308,18 @@ The **Settings** and **Payment form** tabs on the dashboard contain everything f
 
 Click **Appearance** (top right) to choose **System**, **Light** or **Dark** mode and a colour scheme: your brand colour, a preset or any colour. Each administrator gets their own choice.
 
+### Logs
+
+The **Logs** tab shows every webhook the site receives, and what the plugin did.
+
+- **Webhooks** lists only what arrived from Cray: the event, whether its signature was valid, and the result. Click a row to see the full contents, including the transaction IDs and account number.
+- **Problems** lists warnings and errors.
+- Search by payment reference, transaction ID or account number.
+
+If a payer has paid and nothing is listed under **Webhooks**, Cray's webhook isn't reaching the site ([step 6](#6-set-up-the-webhook)).
+
+Entries are kept for up to 30 days and only administrators can see them. Keys are hidden, but webhooks can include the sender's name and account number.
+
 ### Changing the dashboard address
 
 Go to **Settings → General → This dashboard** (or the same field in WordPress admin), change the address and save.
@@ -384,7 +396,7 @@ define( 'CRAY_PAYMENTS_DISABLE_UPDATES', true );
 - Go to **Settings → Permalinks** in WordPress and click **Save Changes** without changing anything. This refreshes WordPress's addresses.
 
 **Something else**
-- Turn on **Debug log** under **Settings → General** and try again. Requests and responses are written to the WooCommerce log (**WooCommerce → Status → Logs**), or to the PHP error log if WooCommerce isn't installed. Keys are hidden in the log. Turn it off when you're done.
+- Turn on **Debug log** under **Settings → General** and try again. Every request and response then appears in **Logs** on the payments dashboard. Keys are hidden. Turn it off when you're done.
 
 ---
 

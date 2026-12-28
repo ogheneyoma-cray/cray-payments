@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Cray Payments
  * Description:       Accept payments through the Cray Finance API: cards (hosted checkout), NGN bank transfer to one-time virtual accounts, mobile money and USDT to a permanent wallet address, in every currency Cray supports. Uses Cray API v1. Works as a standalone payment form and as a WooCommerce gateway.
- * Version:           1.6.3
+ * Version:           1.6.4
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Cray
@@ -14,12 +14,13 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CRAY_PAYMENTS_VERSION', '1.6.3' );
+define( 'CRAY_PAYMENTS_VERSION', '1.6.4' );
 define( 'CRAY_PAYMENTS_FILE', __FILE__ );
 define( 'CRAY_PAYMENTS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CRAY_PAYMENTS_URL', plugin_dir_url( __FILE__ ) );
-define( 'CRAY_PAYMENTS_DB_VERSION', '1' );
+define( 'CRAY_PAYMENTS_DB_VERSION', '2' );
 
+require_once CRAY_PAYMENTS_DIR . 'includes/class-cray-logs.php';
 require_once CRAY_PAYMENTS_DIR . 'includes/class-cray-logger.php';
 require_once CRAY_PAYMENTS_DIR . 'includes/class-cray-crypto.php';
 require_once CRAY_PAYMENTS_DIR . 'includes/class-cray-settings.php';
@@ -49,6 +50,7 @@ register_deactivation_hook( __FILE__, array( 'Cray_Payments_Plugin', 'deactivate
 final class Cray_Payments_Plugin {
 
 	public static function activate() {
+		Cray_Logs::install();
 		Cray_Transactions::install();
 		Cray_Cron::schedule();
 	}
@@ -59,6 +61,7 @@ final class Cray_Payments_Plugin {
 
 	public static function boot() {
 		if ( get_option( 'cray_payments_db_version' ) !== CRAY_PAYMENTS_DB_VERSION ) {
+			Cray_Logs::install();
 			Cray_Transactions::install();
 		}
 

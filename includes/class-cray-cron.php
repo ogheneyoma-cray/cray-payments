@@ -41,6 +41,7 @@ class Cray_Cron {
 	}
 
 	public static function sweep() {
+		Cray_Logs::prune();
 		if ( ! Cray_Settings::is_configured() ) {
 			return;
 		}

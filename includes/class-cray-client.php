@@ -208,8 +208,14 @@ class Cray_Client {
 		if ( $status < 200 || $status >= 300 ) {
 			$message = self::error_message( $decoded, $status );
 			$code    = is_array( $decoded ) && isset( $decoded['code'] ) ? (string) $decoded['code'] : '';
-			Cray_Logger::warning( 'Cray API error', array( 'path' => $path, 'status' => $status, 'code' => $code, 'message' => $message ) );
-			throw new Cray_Api_Exception( $message, $status, $code, $decoded );
+			$error   = new Cray_Api_Exception( $message, $status, $code, $decoded );
+			$details = array( 'path' => $path, 'status' => $status, 'code' => $code, 'message' => $message );
+			if ( $error->is_not_found() ) {
+				Cray_Logger::debug( 'Cray has no such transaction yet', $details ); // Normal while a payer has not paid: every status check would log it.
+			} else {
+				Cray_Logger::warning( 'Cray API error', $details );
+			}
+			throw $error;
 		}
 
 		if ( ! is_array( $decoded ) ) {

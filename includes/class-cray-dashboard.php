@@ -163,6 +163,7 @@ class Cray_Dashboard {
 			<a href="#view=overview" data-view="overview"><?php esc_html_e( 'Overview', 'cray-payments' ); ?></a>
 			<a href="#view=settings" data-view="settings"><?php esc_html_e( 'Settings', 'cray-payments' ); ?></a>
 			<a href="#view=form" data-view="form"><?php esc_html_e( 'Payment form', 'cray-payments' ); ?></a>
+			<a href="#view=logs" data-view="logs"><?php esc_html_e( 'Logs', 'cray-payments' ); ?></a>
 		</nav>
 		<div class="cd-tools" id="cd-tools">
 			<a class="cd-wplink" href="<?php echo esc_url( admin_url() ); ?>"><?php esc_html_e( 'WordPress admin', 'cray-payments' ); ?></a>
@@ -215,6 +216,20 @@ class Cray_Dashboard {
 		);
 		register_rest_route( $ns, '/admin/summary', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'summary' ), 'permission_callback' => $allow, 'args' => $range ) );
 		register_rest_route( $ns, '/admin/transactions', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'transactions' ), 'permission_callback' => $allow, 'args' => $list ) );
+		register_rest_route(
+			$ns,
+			'/admin/logs',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'logs' ),
+				'permission_callback' => $allow,
+				'args'                => array(
+					'show'   => array( 'type' => 'string', 'enum' => array( '', 'webhooks', 'problems' ), 'default' => '' ),
+					'search' => array( 'type' => 'string', 'maxLength' => 100, 'default' => '' ),
+					'page'   => array( 'type' => 'integer', 'minimum' => 1, 'default' => 1 ),
+				),
+			)
+		);
 		register_rest_route( $ns, '/admin/export', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'export' ), 'permission_callback' => $allow, 'args' => $list ) );
 		register_rest_route( $ns, '/admin/transactions/(?P<id>\d+)/recheck', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'recheck' ), 'permission_callback' => $allow ) );
 		register_rest_route( $ns, '/admin/transactions/(?P<id>\d+)/deposit', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'deposit' ), 'permission_callback' => $allow ) );
@@ -390,6 +405,39 @@ class Cray_Dashboard {
 				'total' => $list['total'],
 				'pages' => max( 1, (int) ceil( $list['total'] / self::PER_PAGE ) ),
 				'page'  => $args['page'],
+			)
+		);
+	}
+
+	/** Webhooks received and plugin activity, newest first. */
+	public static function logs( WP_REST_Request $r ) {
+		$page  = max( 1, (int) $r['page'] );
+		$found = Cray_Logs::query( array( 'show' => (string) $r['show'], 'search' => trim( sanitize_text_field( (string) $r['search'] ) ), 'page' => $page ) );
+		$items = array();
+		foreach ( $found['items'] as $row ) {
+			$context = $row['context'] ? json_decode( $row['context'], true ) : null;
+			$items[] = array(
+				'id'          => (int) $row['id'],
+				'when'        => wp_date( get_option( 'date_format' ) . ' H:i:s', strtotime( $row['created_at'] . ' UTC' ) ),
+				'webhook'     => 'activity' !== $row['kind'],
+				'level'       => $row['level'],
+				'environment' => $row['environment'],
+				'reference'   => $row['reference'],
+				'message'     => $row['message'],
+				'signature'   => isset( $context['signature'] ) && 'activity' !== $row['kind'] ? $context['signature'] : '',
+				'outcome'     => isset( $context['outcome'] ) && 'activity' !== $row['kind'] ? $context['outcome'] : '',
+				'details'     => $context ? wp_json_encode( $context, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) : '',
+			);
+		}
+		return rest_ensure_response(
+			array(
+				'items'       => $items,
+				'total'       => $found['total'],
+				'pages'       => max( 1, (int) ceil( $found['total'] / Cray_Logs::PER_PAGE ) ),
+				'page'        => $page,
+				'keep_days'   => Cray_Logs::KEEP_DAYS,
+				'webhook_url' => Cray_Settings::webhook_url(),
+				'https'       => is_ssl(),
 			)
 		);
 	}

@@ -167,7 +167,7 @@
 		if ( p.get( 'cur' ) ) {
 			state.currency = p.get( 'cur' ).toUpperCase();
 		}
-		state.view = [ 'settings', 'form' ].indexOf( p.get( 'view' ) ) > -1 ? p.get( 'view' ) : 'overview';
+		state.view = [ 'settings', 'form', 'logs' ].indexOf( p.get( 'view' ) ) > -1 ? p.get( 'view' ) : 'overview';
 		state.sub = p.get( 'tab' ) || '';
 		applyPreset( state.preset );
 	}() );
@@ -921,6 +921,7 @@
 		api: api,
 		state: state,
 		writeHash: writeHash,
+		dialog: function () { return ui.dialog; },
 		views: {},
 		dirty: function () { return false; },
 		refreshOverview: function () { if ( state.summary ) { reload( false ); } }
@@ -1069,7 +1070,7 @@
 	// A pasted or bookmarked #view= link on an open dashboard switches the view.
 	window.addEventListener( 'hashchange', function () {
 		var v = new URLSearchParams( location.hash.slice( 1 ) ).get( 'view' );
-		v = [ 'settings', 'form' ].indexOf( v ) > -1 ? v : 'overview';
+		v = [ 'settings', 'form', 'logs' ].indexOf( v ) > -1 ? v : 'overview';
 		if ( v !== state.view ) {
 			showView( v );
 			if ( v !== state.view ) {

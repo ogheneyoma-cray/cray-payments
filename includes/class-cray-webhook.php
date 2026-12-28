@@ -15,6 +15,9 @@ defined( 'ABSPATH' ) || exit;
 
 class Cray_Webhook {
 
+	/** @var string Reference of the payment the current webhook was matched to, for the log. */
+	private static $matched = '';
+
 	/** The only event that can link a deposit to a bank transfer payment. */
 	const BANK_DEPOSIT_EVENT = 'collection.virtualaccount.successful';
 
@@ -181,7 +184,81 @@ class Cray_Webhook {
 		return $len - 1;
 	}
 
+	/** Handle a webhook and record it, whatever its outcome, for the dashboard's Logs. */
 	public static function handle( WP_REST_Request $request ) {
+		self::$matched = '';
+		try {
+			$response = self::process( $request );
+		} catch ( Throwable $e ) {
+			self::record( $request, null, $e->getMessage() );
+			throw $e;
+		}
+		self::record( $request, $response );
+		return $response;
+	}
+
+	/** Store what arrived, whether its signature was valid, and what the plugin did with it. */
+	private static function record( WP_REST_Request $request, $response, $error = '' ) {
+		$raw     = (string) $request->get_body();
+		$payload = json_decode( $raw, true );
+		$payload = is_array( $payload ) ? $payload : array();
+		$hint    = (string) $request->get_header( 'cray_webhook_key' );
+		$env     = '';
+		foreach ( Cray_Settings::ENVIRONMENTS as $candidate ) {
+			if ( self::verify( $raw, $hint, $candidate ) ) {
+				$env = $candidate;
+				break;
+			}
+		}
+		$signature = '' !== $env ? 'valid' : ( empty( $payload['hash'] ) ? 'missing' : 'invalid' );
+		$result    = $response ? (array) $response->get_data() : array();
+		$level     = 'info';
+		if ( '' !== $error ) {
+			$outcome = __( 'Error while handling it', 'cray-payments' );
+			$level   = 'error';
+		} elseif ( isset( $result['error'] ) ) {
+			$outcome = __( 'Not readable as JSON', 'cray-payments' );
+			$level   = 'warning';
+		} elseif ( isset( $result['ignored'] ) ) {
+			$outcome = 'payout' === $result['ignored'] ? __( 'Payout, ignored', 'cray-payments' ) : __( 'No matching payment', 'cray-payments' );
+		} else {
+			$status  = isset( $result['usdt'] ) ? (string) $result['usdt'] : ( isset( $result['status'] ) ? (string) $result['status'] : '' );
+			$labels  = Cray_Dashboard::status_labels() + array(
+				'unverified'        => __( 'USDT deposit ignored: signature not valid', 'cray-payments' ),
+				'duplicate'         => __( 'Already recorded', 'cray-payments' ),
+				'retry'             => __( 'Waiting for Cray to confirm the USDT deposit', 'cray-payments' ),
+				'missing_reference' => __( 'USDT deposit without its references', 'cray-payments' ),
+			);
+			/* translators: %s: payment status */
+			$outcome = isset( Cray_Dashboard::status_labels()[ $status ] ) ? sprintf( __( 'Payment: %s', 'cray-payments' ), $labels[ $status ] ) : ( isset( $labels[ $status ] ) ? $labels[ $status ] : $status );
+			$level   = in_array( $status, array( 'review', 'unverified', 'missing_reference' ), true ) ? 'warning' : 'info';
+		}
+		if ( 'invalid' === $signature && 'error' !== $level ) {
+			$level = 'warning';
+		}
+		$event = isset( $payload['event'] ) && is_string( $payload['event'] ) && '' !== $payload['event'] ? $payload['event'] : __( 'Webhook without an event name', 'cray-payments' );
+		Cray_Logs::add(
+			'valid' === $signature ? 'webhook' : 'unverified',
+			$level,
+			$event,
+			array_filter(
+				array(
+					'signature' => $signature,
+					'outcome'   => $outcome,
+					'error'     => $error,
+					'data'      => isset( $payload['data'] ) ? Cray_Logger::redact( $payload['data'] ) : null,
+					'body'      => $payload ? null : substr( wp_check_invalid_utf8( $raw, true ), 0, 500 ),
+				),
+				function ( $v ) {
+					return null !== $v && '' !== $v;
+				}
+			),
+			self::$matched,
+			$env
+		);
+	}
+
+	private static function process( WP_REST_Request $request ) {
 		$raw     = (string) $request->get_body();
 		$payload = json_decode( $raw, true );
 		if ( ! is_array( $payload ) ) {
@@ -222,6 +299,7 @@ class Cray_Webhook {
 		if ( $signed && self::BANK_DEPOSIT_EVENT === $event ) {
 			$paid_into = self::bank_transfer_for( $data, $raw, (string) $request->get_header( 'cray_webhook_key' ) );
 			if ( $paid_into ) {
+				self::$matched = $paid_into['reference'];
 				$service = new Cray_Payment_Service();
 				$after   = $service->handle_bank_deposit( $paid_into, $data );
 				self::schedule_confirm( $after, 1 );
@@ -235,6 +313,7 @@ class Cray_Webhook {
 			return new WP_REST_Response( array( 'ok' => true, 'ignored' => 'unknown_transaction' ), 200 );
 		}
 
+		self::$matched = $txn['reference'];
 		// Nothing from the payload is used in the lookup, so this is safe even when unsigned.
 		$service = new Cray_Payment_Service();
 		$after   = $service->confirm( $txn );
